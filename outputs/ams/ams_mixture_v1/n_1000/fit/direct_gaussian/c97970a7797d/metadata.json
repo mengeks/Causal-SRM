@@ -1,0 +1,51 @@
+{
+ "data_hash": "dd7a02faac6d",
+ "dgp": {
+  "ab_dp": 0.75,
+  "direction_seed": 0,
+  "gamma": 1.0,
+  "k": 1,
+  "mix_mean": 0.8,
+  "mix_var": 0.36,
+  "n": 1000,
+  "n_ext": 20000,
+  "name": "ams_mixture_v1",
+  "noise": 1.0,
+  "p": 50,
+  "tau": 0.5,
+  "treat_share": 0.3
+ },
+ "evaluation": {
+  "att": {
+   "clip": 0.001,
+   "folds": 5,
+   "spline_knots": 6,
+   "spline_logit_C": 1.0
+  },
+  "n_store_eigvecs": 2,
+  "version": 2
+ },
+ "fit_hash": "c97970a7797d",
+ "k": 1,
+ "method": "direct_gaussian",
+ "reference": null,
+ "reference_name": null,
+ "rng": "reference fit seed = rep; method fit seed = rep (networks add ams_estimators.SEED_OFFSET[role]); global seeds set_seed(rep) before every fit; ATT cross-fitting folds seed = rep",
+ "settings": {
+  "regression": {
+   "activation": "tanh",
+   "batch_size": 64,
+   "hidden": [
+    64,
+    64
+   ],
+   "l2": 0.0001,
+   "lr": 0.001,
+   "max_epochs": 500,
+   "patience": 30,
+   "split_offset": 777,
+   "val_frac": 0.2
+  }
+ },
+ "version": "ams_estimators:direct_gaussian-v1"
+}

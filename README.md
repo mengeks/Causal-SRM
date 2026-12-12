@@ -186,3 +186,135 @@ configs/                   default.yaml (pipeline + criteria), experiments/<data
 outputs/                   results/, tables/ (generated; no code)
 work-journal.tex           design rationale (git-ignored)    research-notes/  A-vs-B notes (git-ignored)
 ```
+
+## AMS journal experiments
+
+Simulation study of the AMS journal paper: score-ratio estimators of the outcome
+subspace H = E0[d d'] (d = grad_v log q(y | v), control sample) against Baptista's
+one-network estimator, Sasaki's LSGDR, Yao's CIM, dMAVE and regression baselines, on
+the non-Gaussian DGP `ams_mixture_v1` (p = 30 in the main experiment, swept over
+p in {30, 50, 100}; V = QZ with Z_j a two-component
+mixture, rank-1 quadratic treatment and outcome mechanisms). The design (notation, DGP,
+methods, references) is in `refs/notes/ams_design_brief.md` (local only); the modules
+are listed in [INSTALL.md](INSTALL.md#ams-journal-experiment-modules). Design and pilot
+results: [docs/ams_experiment_summary.md](docs/ams_experiment_summary.md). All data are
+simulated by code; nothing is downloaded.
+
+```bash
+bash experiments/run_ams_main.sh --fast     # fast path: toy size, outputs/ams_fast (minutes)
+bash experiments/run_ams_main.sh            # full main experiment -> outputs/tables/ams/main.csv
+bash experiments/run_ams_dimension.sh       # p sweep {30, 50, 100} -> outputs/tables/ams/dimension.csv
+```
+
+| Experiment | Config | One command | Summary table |
+|---|---|---|---|
+| Main: 12 methods x reference {oracle_marginal, external, gaussian} x n in {1000, 2000}, replicates 1-20, p = 30 | `configs/ams/paper/main.yaml` | `bash experiments/run_ams_main.sh` | `outputs/tables/ams/main.csv` |
+| Dimension sweep: the main grid at p in {30, 50, 100} (p = 30 is main.yaml) | `configs/ams/paper/main.yaml`, `dimension_p50.yaml`, `dimension_p100.yaml` | `bash experiments/run_ams_dimension.sh` | `outputs/tables/ams/dimension.csv` (stacked by `scripts/summarize/combine_ams.py`, column `p`) |
+| Learner isolation: sasaki_rbf, sasaki_nn, ref_sasaki_nn, original_ism | `configs/ams/paper/sasaki_vs_original.yaml` | `bash experiments/run_ams_sasaki_vs_original.sh` | `outputs/tables/ams/sasaki_vs_original.csv` |
+| Baptista (one net, H = Pn[W W']) vs original (H = Pn[(W - b)(W - b)']) and residualized, reference in {oracle_control, oracle_marginal, external, gaussian}; DGP p = 20, gamma = 3 | `configs/ams/paper/baptista_vs_original.yaml` | `bash experiments/run_ams_baptista_vs_original.sh` | `outputs/tables/ams/baptista_vs_original.csv` |
+| Residualization: original_ism vs residualized vs original_bce (+ H_matrix readout) | `configs/ams/paper/residualization.yaml` | `bash experiments/run_ams_residualization.sh` | `outputs/tables/ams/residualization.csv` |
+
+The learner-isolation and residualization sub-experiments use the same settings as the
+main one, so their fits are the main experiment's fits (identical hashes) and are
+computed once. For the Baptista comparison, both estimators share the W network by
+construction (same settings, seed offset, initial weights and validation split), so
+paired differences (`baptista_vs_original_paired.csv`) come only from subtracting
+b = s - r. With rho = p(v | A=0) (`oracle_control`) b = 0 and the two coincide in
+population; with any other reference Baptista's E0[W W'] = E0[b b'] + E0[d d'] also
+contains the marginal departure b. Under the main DGP (gamma = 1, noise sd 1) b is small
+next to d and the top eigenvector of E0[W W'] is still alpha (population cos2 0.995 for
+every reference), so the two methods coincide on `alpha_cos2`; the Baptista comparison
+therefore uses its own DGP (p = 20, gamma = 3: population cos2 0.92, so its fits are not
+shared with main) and also reports metrics that respond to b directly: `h_norm_err`
+(||H/tr H - H0/tr H0||_F against the oracle Pn[d d']), `beta_cos2_top2` and `score_mse`.
+
+**Why p = 30 (known limitation at p = 100).** Tuned against oracle score MSE and fresh-sample ISM (not
+the 140-point validation ISM, which cannot tell a good network from an overfitted one at
+p = 100), no score-network setting tried learned the outcome direction at p = 100,
+n in {1000, 2000}: the W net stays at relative score MSE ~1 (no better than the zero
+field) with alpha cos2 below 0.3. The same nets with SAVE warm starts recover alpha
+(cos2 0.92-0.98) for p <= 30 at n = 1000. Every ISM fit records the oracle diagnostics
+`w_score_mse`, `b_score_mse` (and `s_score_mse`) in its info, summarized as
+`*_score_mse_median`; the summarizer warns when the b net is no better than zero.
+The main experiment therefore uses p = 30, and the dimension sweep (p in {30, 50, 100},
+everything else fixed) reports where each method breaks down.
+
+**Pipeline.** `scripts/run/run_ams.py --config <yaml>` resolves the config (`base`
+chain over `configs/ams/default.yaml`, which documents every default), enumerates
+sample size x reference x method x replicate, generates each cohort once and fits
+every missing (method, setting, replicate). Reference-free methods are fitted once per
+cohort, not per reference; `original_bce` is skipped for the gaussian reference
+(valid only for rho = p_V). Storage:
+
+```text
+outputs/ams/ams_mixture_v1/n_<n>/data/<data_hash>/rep_<seed>.{npz,json}   cohorts + checksum (git-ignored, regenerable)
+outputs/ams/ams_mixture_v1/external/data/<ext_hash>/rep_<seed>.npz       external sample V_ext (git-ignored)
+outputs/ams/ams_mixture_v1/n_<n>/fit/<method>/<fit_hash>/rep_<seed>.json one fit: metrics, settings, hashes, git, runtime
+outputs/ams/ams_mixture_v1/n_<n>/fit/<method>/<fit_hash>/metadata.json   resolved settings of the setting
+outputs/ams/ams_mixture_v1/runs/<utc>_<experiment>_<pid>.json            run manifest (resolved config, jobs)
+outputs/tables/ams/<experiment>{.csv,_reps.csv,_paired.csv,.json}        validated summaries
+```
+
+`fit_hash` covers the method, its (per-method) version and resolved settings, the
+cohort's `data_hash` (the resolved DGP without `n_ext`, which only affects V_ext), the
+evaluation settings and version, the resolved reference only if the method uses one, and
+V_ext's `ext_hash` only if that reference is fitted on V_ext; the grid (sample sizes, seeds, method and reference lists) is not hashed.
+Seeds are the replicate ids (cohort `simulate_ams(dgp, seed)`, reference fit, method
+fit and ATT folds all use the replicate id), never the execution order.
+
+**Incremental runs.** Filters select jobs within a config and never change it:
+
+```bash
+python scripts/run/run_ams.py --config configs/ams/paper/main.yaml --method dmave       # one method
+python scripts/run/run_ams.py --config configs/ams/paper/main.yaml --sample-size 2000   # one sample size
+python scripts/run/run_ams.py --config configs/ams/paper/main.yaml --reference external --seeds 1-5
+python scripts/run/run_ams.py --config configs/ams/paper/main.yaml --list               # dry run
+python scripts/summarize/summarize_ams.py --config configs/ams/paper/main.yaml
+```
+
+To add a method or a sample size, add it to the config's grid and rerun the same two
+commands: existing fits are reused byte-identically and only the new ones run. The
+summarizer recomputes every expected fit hash, checks each file (hash, method, n,
+seed, data hash, presence and content of the setting's metadata.json, cohort and V_ext
+checksums: against the cohort cache where it exists, otherwise by agreement of all fits
+of the same replicate, since cohorts are git-ignored) before merging, and exits with the
+exact `run_ams.py` command for anything missing; `--allow-partial` writes a labelled
+exploratory table to `outputs/tables/ams/partial/` instead. Summary columns per
+(n, reference, method): median and IQR of `alpha_cos2` (squared cosine between the top
+eigenvector of H and alpha) and of the relative score error of d_hat
+(`score_mse`, methods that estimate d) and of `h_norm_err`, median `beta_cos2`,
+`beta_cos2_top2`, eigen-gap (empty for dmave, whose H = B B' has gap 1 by construction,
+and offset-corrected for yao_cim), `h_matrix_alpha_cos2` (matrix-subtraction readout of
+original_ism) and the oracle network diagnostics, ATT RMSE and bias
+(OR, IPW, AIPW via `models/att.att_metrics` on the learned index), and median runtime;
+ATT benchmark rows (`att_oracle_index`, `att_balancing_index`, `att_full_linear`,
+`att_full_gbm`, `att_unadjusted`) are computed once per cohort.
+
+**Fast checks** (before a full run):
+
+```bash
+uv run --with pytest python -m pytest -q tests/                 # unit + integration tests
+#   (pytest is not a declared dependency, so `uv sync` removes a hand-installed copy;
+#    inside an activated .venv: `uv pip install pytest` then `python -m pytest -q tests/`)
+python scripts/run/run_ams.py --config configs/ams/fast.yaml --jobs 3 --threads 2
+python scripts/summarize/summarize_ams.py --config configs/ams/fast.yaml
+```
+
+`configs/ams/fast.yaml` runs the main grid at toy size (p = 10, n = 300, 2 replicates,
+at most 30 epochs) into `outputs/ams_fast/` and `outputs/tables/ams_fast/`; `--fast`
+applies the same overrides to any paper config. Its numbers are not results.
+
+**Computational requirements (AMS).** CPU only (TensorFlow falls back to the CPU; set
+`CUDA_VISIBLE_DEVICES=""` to force it). Measured on a 64-core Linux server under other
+load, Python 3.9.13, TF 2.10:
+
+- fast path: runner about 2 min wall (`--jobs 3 --threads 2`), summarizer about 30 s.
+- one p = 100 replicate (n = 1000, n0 = 700, seed 1, oracle_marginal, one
+  worker x 4 threads), fit time per method in seconds: sasaki_rbf 39.7, sasaki_nn 19.5,
+  dmave 15.0, original_bce 11.2, original_ism 4.5, ref_sasaki_nn 4.5, residualized 3.6,
+  baptista 2.8, opg_nn 2.3, direct_gaussian 1.9, yao_cim 0.1, oracle < 0.1. Building the
+  external ICA reference (n_ext = 20000) takes about 18 s per replicate and the per-cohort
+  ATT benchmarks about 3 s. These timings predate the 2026-12-10 tuning (SAVE warm
+  starts, Gaussian-baseline Sasaki stage 1 with fixed validation probes, which is about
+  2x slower per epoch) and have not been re-measured.
+- the n = 2000 cohorts and the full 20-replicate sweep have not been timed.

@@ -1,0 +1,17 @@
+# Learner isolation: Sasaki's LSGDR (RBF, MATLAB translation), its neural version, the
+# reference-aware neural Sasaki and the original method. sasaki_nn stage 2,
+# ref_sasaki_nn stage 2 and original_ism's W net share the 'w_net' settings and seed
+# offset (identical low-rank architecture and initial weights); ref_sasaki_nn and
+# original_ism share b_hat. Same settings as main.yaml, so its fits are reused.
+#
+#   bash experiments/run_ams_sasaki_vs_original.sh
+base: main.yaml
+experiment: sasaki_vs_original
+grid:
+  references: [oracle_marginal, external, gaussian]
+  methods: [oracle, sasaki_rbf, sasaki_nn, ref_sasaki_nn, original_ism]
+summary:
+  comparisons:
+    - {a: original_ism, b: ref_sasaki_nn}
+    - {a: ref_sasaki_nn, b: sasaki_nn}
+    - {a: sasaki_nn, b: sasaki_rbf}

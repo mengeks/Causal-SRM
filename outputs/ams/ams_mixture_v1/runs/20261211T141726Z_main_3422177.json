@@ -1,0 +1,1214 @@
+{
+ "argv": [
+  "--config",
+  "configs/ams/paper/main.yaml",
+  "--sample-size",
+  "1000",
+  "--seeds",
+  "1-3",
+  "--jobs",
+  "6",
+  "--threads",
+  "2"
+ ],
+ "config_file": "configs/ams/paper/main.yaml",
+ "environment": {
+  "devices": [
+   "CPU"
+  ],
+  "hostname": "noah",
+  "numpy": "1.24.2",
+  "pandas": "2.0.1",
+  "platform": "Linux-4.18.0-553.53.1.el8_10.x86_64-x86_64-with-glibc2.28",
+  "python": "3.9.13",
+  "scikit-learn": "1.6.1",
+  "scipy": "1.11.3",
+  "tensorflow": "2.10.0"
+ },
+ "experiment": "main",
+ "finished": "2026-12-11T14:26:20+00:00",
+ "git": {
+  "commit": "8b99d1f12900b65172862d46676204d16079175e",
+  "dirty": true
+ },
+ "jobs": 6,
+ "resolved_config": {
+  "dgp": {
+   "ab_dp": 0.75,
+   "direction_seed": 0,
+   "gamma": 1.0,
+   "k": 1,
+   "mix_mean": 0.8,
+   "mix_var": 0.36,
+   "n_ext": 20000,
+   "name": "ams_mixture_v1",
+   "noise": 1.0,
+   "p": 30,
+   "tau": 0.5,
+   "treat_share": 0.3
+  },
+  "evaluation": {
+   "att": {
+    "clip": 0.001,
+    "folds": 5,
+    "full_learners": [
+     "linear",
+     "gbm"
+    ],
+    "spline_knots": 6,
+    "spline_logit_C": 1.0
+   },
+   "att_benchmarks": true,
+   "n_store_eigvecs": 2
+  },
+  "experiment": "main",
+  "grid": {
+   "methods": [
+    "oracle",
+    "baptista",
+    "original_ism",
+    "original_bce",
+    "residualized",
+    "sasaki_nn",
+    "ref_sasaki_nn",
+    "sasaki_rbf",
+    "yao_cim",
+    "dmave",
+    "opg_nn",
+    "direct_gaussian"
+   ],
+   "n_reps": 20,
+   "references": [
+    "oracle_marginal",
+    "external",
+    "gaussian"
+   ],
+   "sample_sizes": [
+    1000,
+    2000
+   ],
+   "seed_start": 1
+  },
+  "methods": {
+   "baptista": {
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "direct_gaussian": {
+    "regression": {
+     "activation": "tanh",
+     "batch_size": 64,
+     "hidden": [
+      64,
+      64
+     ],
+     "l2": 0.0001,
+     "lr": 0.001,
+     "max_epochs": 500,
+     "patience": 30,
+     "split_offset": 777,
+     "val_frac": 0.2
+    }
+   },
+   "dmave": {
+    "max_dim": 10,
+    "max_sweeps": null,
+    "method": "csmave",
+    "screen": null
+   },
+   "opg_nn": {
+    "regression": {
+     "activation": "tanh",
+     "batch_size": 64,
+     "hidden": [
+      64,
+      64
+     ],
+     "l2": 0.0001,
+     "lr": 0.001,
+     "max_epochs": 500,
+     "patience": 30,
+     "split_offset": 777,
+     "val_frac": 0.2
+    }
+   },
+   "oracle": {},
+   "original_bce": {
+    "propensity": {
+     "batch_size": 64,
+     "clip_norm": 1.0,
+     "hidden": [
+      8
+     ],
+     "init": "random",
+     "l2": 0.001,
+     "lr": 0.001,
+     "max_epochs": 600,
+     "n_slices": 2,
+     "normalize": true,
+     "patience": 40,
+     "rank": 1,
+     "val_frac": 0.2
+    },
+    "valid_references": [
+     "oracle_marginal",
+     "external"
+    ],
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "original_ism": {
+    "b_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 2,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 1,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "ref_sasaki_nn": {
+    "b_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 2,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 1,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "residualized": {
+    "regression": {
+     "kernel_ridge": {
+      "alpha": 1.0,
+      "gamma": null,
+      "kernel": "rbf"
+     },
+     "learner": "mlp",
+     "mlp": {
+      "activation": "tanh",
+      "alpha": 0.01,
+      "early_stopping": true,
+      "hidden": [
+       64
+      ],
+      "learning_rate_init": 0.001,
+      "max_iter": 1000,
+      "n_iter_no_change": 20,
+      "validation_fraction": 0.2
+     },
+     "n_folds": 5,
+     "project": true
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "sasaki_nn": {
+    "s_net": {
+     "baseline": "gaussian_lw",
+     "clip_norm": 1.0,
+     "hidden": [
+      64,
+      64
+     ],
+     "init": "random",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": null,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "hutchinson",
+     "val_frac": 0.2,
+     "val_probes": "fixed"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "sasaki_rbf": {
+    "bnum": null,
+    "cvfold": null,
+    "lambda_list": null,
+    "sigma_list": null
+   },
+   "yao_cim": {
+    "bandwidth_scale": 1.0,
+    "chunk_size": 512,
+    "drop_isotropic": true,
+    "h_output": "directions",
+    "n_slices": 5,
+    "slice_bandwidth": "slice_cov",
+    "standardize": true
+   }
+  },
+  "output_root": "outputs/ams",
+  "references": {
+   "external": {
+    "fit": "ica_mixture",
+    "ica_mixture": {
+     "fun": "logcosh",
+     "max_iter": 1000,
+     "n_init": 3,
+     "n_mix": 2,
+     "reg_covar": 1e-06,
+     "tol": 0.0001
+    },
+    "kind": "external"
+   },
+   "external_gmm": {
+    "fit": "gmm",
+    "gmm": {
+     "covariance_type": "full",
+     "max_components": 4,
+     "n_init": 3,
+     "reg_covar": 0.001
+    },
+    "kind": "external"
+   },
+   "gaussian": {
+    "kind": "gaussian"
+   },
+   "oracle_control": {
+    "kind": "oracle_control"
+   },
+   "oracle_marginal": {
+    "kind": "oracle_marginal"
+   }
+  },
+  "runtime": {
+   "jobs": 1,
+   "threads": 4
+  },
+  "summary": {
+   "comparisons": [
+    {
+     "a": "original_ism",
+     "b": "baptista"
+    },
+    {
+     "a": "residualized",
+     "b": "original_ism"
+    },
+    {
+     "a": "original_ism",
+     "b": "ref_sasaki_nn"
+    }
+   ]
+  },
+  "tables_root": "outputs/tables/ams"
+ },
+ "selected": [
+  {
+   "fit_hash": "bd7e533e3be5",
+   "label": "n=1000 _att_benchmarks seed=1",
+   "method": "_att_benchmarks",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/_att_benchmarks/bd7e533e3be5/rep_1.json",
+   "reference": null,
+   "runtime_sec": 12.32,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "bd7e533e3be5",
+   "label": "n=1000 _att_benchmarks seed=2",
+   "method": "_att_benchmarks",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/_att_benchmarks/bd7e533e3be5/rep_2.json",
+   "reference": null,
+   "runtime_sec": 10.72,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "bd7e533e3be5",
+   "label": "n=1000 _att_benchmarks seed=3",
+   "method": "_att_benchmarks",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/_att_benchmarks/bd7e533e3be5/rep_3.json",
+   "reference": null,
+   "runtime_sec": 6.65,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "0242497526a6",
+   "label": "n=1000 baptista x oracle_marginal seed=1",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/0242497526a6/rep_1.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 16.64,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "0242497526a6",
+   "label": "n=1000 baptista x oracle_marginal seed=2",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/0242497526a6/rep_2.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 17.42,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "0242497526a6",
+   "label": "n=1000 baptista x oracle_marginal seed=3",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/0242497526a6/rep_3.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 8.86,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "8708fbd412f7",
+   "label": "n=1000 original_ism x oracle_marginal seed=1",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/8708fbd412f7/rep_1.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 12.47,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "8708fbd412f7",
+   "label": "n=1000 original_ism x oracle_marginal seed=2",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/8708fbd412f7/rep_2.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 21.41,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "8708fbd412f7",
+   "label": "n=1000 original_ism x oracle_marginal seed=3",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/8708fbd412f7/rep_3.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 13.85,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "c571bd62af84",
+   "label": "n=1000 original_bce x oracle_marginal seed=1",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/c571bd62af84/rep_1.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 27.61,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "c571bd62af84",
+   "label": "n=1000 original_bce x oracle_marginal seed=2",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/c571bd62af84/rep_2.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 30.85,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "c571bd62af84",
+   "label": "n=1000 original_bce x oracle_marginal seed=3",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/c571bd62af84/rep_3.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 113.9,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "97e4aad5ac98",
+   "label": "n=1000 residualized x oracle_marginal seed=1",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/97e4aad5ac98/rep_1.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 16.51,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "97e4aad5ac98",
+   "label": "n=1000 residualized x oracle_marginal seed=2",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/97e4aad5ac98/rep_2.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 15.12,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "97e4aad5ac98",
+   "label": "n=1000 residualized x oracle_marginal seed=3",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/97e4aad5ac98/rep_3.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 5.44,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9a1a29952372",
+   "label": "n=1000 ref_sasaki_nn x oracle_marginal seed=1",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/9a1a29952372/rep_1.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 30.87,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9a1a29952372",
+   "label": "n=1000 ref_sasaki_nn x oracle_marginal seed=2",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/9a1a29952372/rep_2.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 33.04,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9a1a29952372",
+   "label": "n=1000 ref_sasaki_nn x oracle_marginal seed=3",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/9a1a29952372/rep_3.json",
+   "reference": "oracle_marginal",
+   "runtime_sec": 6.31,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "a5c8fc07754d",
+   "label": "n=1000 baptista x external seed=1",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/a5c8fc07754d/rep_1.json",
+   "reference": "external",
+   "runtime_sec": 11.33,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "a5c8fc07754d",
+   "label": "n=1000 baptista x external seed=2",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/a5c8fc07754d/rep_2.json",
+   "reference": "external",
+   "runtime_sec": 12.05,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "a5c8fc07754d",
+   "label": "n=1000 baptista x external seed=3",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/a5c8fc07754d/rep_3.json",
+   "reference": "external",
+   "runtime_sec": 5.99,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "14aaaa3debcd",
+   "label": "n=1000 original_ism x external seed=1",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/14aaaa3debcd/rep_1.json",
+   "reference": "external",
+   "runtime_sec": 13.89,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "14aaaa3debcd",
+   "label": "n=1000 original_ism x external seed=2",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/14aaaa3debcd/rep_2.json",
+   "reference": "external",
+   "runtime_sec": 16.3,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "14aaaa3debcd",
+   "label": "n=1000 original_ism x external seed=3",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/14aaaa3debcd/rep_3.json",
+   "reference": "external",
+   "runtime_sec": 10.82,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "2766d1d63669",
+   "label": "n=1000 original_bce x external seed=1",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/2766d1d63669/rep_1.json",
+   "reference": "external",
+   "runtime_sec": 39.89,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "2766d1d63669",
+   "label": "n=1000 original_bce x external seed=2",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/2766d1d63669/rep_2.json",
+   "reference": "external",
+   "runtime_sec": 35.98,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "2766d1d63669",
+   "label": "n=1000 original_bce x external seed=3",
+   "method": "original_bce",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_bce/2766d1d63669/rep_3.json",
+   "reference": "external",
+   "runtime_sec": 124.54,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "1efca5078351",
+   "label": "n=1000 residualized x external seed=1",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/1efca5078351/rep_1.json",
+   "reference": "external",
+   "runtime_sec": 20.53,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "1efca5078351",
+   "label": "n=1000 residualized x external seed=2",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/1efca5078351/rep_2.json",
+   "reference": "external",
+   "runtime_sec": 24.2,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "1efca5078351",
+   "label": "n=1000 residualized x external seed=3",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/1efca5078351/rep_3.json",
+   "reference": "external",
+   "runtime_sec": 2.72,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "079b94f50ff9",
+   "label": "n=1000 ref_sasaki_nn x external seed=1",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/079b94f50ff9/rep_1.json",
+   "reference": "external",
+   "runtime_sec": 22.84,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "079b94f50ff9",
+   "label": "n=1000 ref_sasaki_nn x external seed=2",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/079b94f50ff9/rep_2.json",
+   "reference": "external",
+   "runtime_sec": 30.83,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "079b94f50ff9",
+   "label": "n=1000 ref_sasaki_nn x external seed=3",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/079b94f50ff9/rep_3.json",
+   "reference": "external",
+   "runtime_sec": 3.58,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "e3d700c86027",
+   "label": "n=1000 baptista x gaussian seed=1",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/e3d700c86027/rep_1.json",
+   "reference": "gaussian",
+   "runtime_sec": 19.16,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "e3d700c86027",
+   "label": "n=1000 baptista x gaussian seed=2",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/e3d700c86027/rep_2.json",
+   "reference": "gaussian",
+   "runtime_sec": 27.37,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "e3d700c86027",
+   "label": "n=1000 baptista x gaussian seed=3",
+   "method": "baptista",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/baptista/e3d700c86027/rep_3.json",
+   "reference": "gaussian",
+   "runtime_sec": 4.72,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "d8a981f4bcab",
+   "label": "n=1000 original_ism x gaussian seed=1",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/d8a981f4bcab/rep_1.json",
+   "reference": "gaussian",
+   "runtime_sec": 15.7,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "d8a981f4bcab",
+   "label": "n=1000 original_ism x gaussian seed=2",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/d8a981f4bcab/rep_2.json",
+   "reference": "gaussian",
+   "runtime_sec": 31.68,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "d8a981f4bcab",
+   "label": "n=1000 original_ism x gaussian seed=3",
+   "method": "original_ism",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/original_ism/d8a981f4bcab/rep_3.json",
+   "reference": "gaussian",
+   "runtime_sec": 7.69,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "06e11b2ee137",
+   "label": "n=1000 residualized x gaussian seed=1",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/06e11b2ee137/rep_1.json",
+   "reference": "gaussian",
+   "runtime_sec": 14.37,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "06e11b2ee137",
+   "label": "n=1000 residualized x gaussian seed=2",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/06e11b2ee137/rep_2.json",
+   "reference": "gaussian",
+   "runtime_sec": 23.13,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "06e11b2ee137",
+   "label": "n=1000 residualized x gaussian seed=3",
+   "method": "residualized",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/residualized/06e11b2ee137/rep_3.json",
+   "reference": "gaussian",
+   "runtime_sec": 5.9,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "3a027c36f96b",
+   "label": "n=1000 ref_sasaki_nn x gaussian seed=1",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/3a027c36f96b/rep_1.json",
+   "reference": "gaussian",
+   "runtime_sec": 23.12,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "3a027c36f96b",
+   "label": "n=1000 ref_sasaki_nn x gaussian seed=2",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/3a027c36f96b/rep_2.json",
+   "reference": "gaussian",
+   "runtime_sec": 29.62,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "3a027c36f96b",
+   "label": "n=1000 ref_sasaki_nn x gaussian seed=3",
+   "method": "ref_sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/ref_sasaki_nn/3a027c36f96b/rep_3.json",
+   "reference": "gaussian",
+   "runtime_sec": 8.27,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7e4082058c08",
+   "label": "n=1000 oracle seed=1",
+   "method": "oracle",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/oracle/7e4082058c08/rep_1.json",
+   "reference": null,
+   "runtime_sec": 0.21,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7e4082058c08",
+   "label": "n=1000 oracle seed=2",
+   "method": "oracle",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/oracle/7e4082058c08/rep_2.json",
+   "reference": null,
+   "runtime_sec": 0.12,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7e4082058c08",
+   "label": "n=1000 oracle seed=3",
+   "method": "oracle",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/oracle/7e4082058c08/rep_3.json",
+   "reference": null,
+   "runtime_sec": 0.01,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7b236f1bba62",
+   "label": "n=1000 sasaki_nn seed=1",
+   "method": "sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_nn/7b236f1bba62/rep_1.json",
+   "reference": null,
+   "runtime_sec": 21.91,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7b236f1bba62",
+   "label": "n=1000 sasaki_nn seed=2",
+   "method": "sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_nn/7b236f1bba62/rep_2.json",
+   "reference": null,
+   "runtime_sec": 23.73,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "7b236f1bba62",
+   "label": "n=1000 sasaki_nn seed=3",
+   "method": "sasaki_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_nn/7b236f1bba62/rep_3.json",
+   "reference": null,
+   "runtime_sec": 25.15,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "981a6b0bf741",
+   "label": "n=1000 sasaki_rbf seed=1",
+   "method": "sasaki_rbf",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_rbf/981a6b0bf741/rep_1.json",
+   "reference": null,
+   "runtime_sec": 12.86,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "981a6b0bf741",
+   "label": "n=1000 sasaki_rbf seed=2",
+   "method": "sasaki_rbf",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_rbf/981a6b0bf741/rep_2.json",
+   "reference": null,
+   "runtime_sec": 14.03,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "981a6b0bf741",
+   "label": "n=1000 sasaki_rbf seed=3",
+   "method": "sasaki_rbf",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/sasaki_rbf/981a6b0bf741/rep_3.json",
+   "reference": null,
+   "runtime_sec": 20.91,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9e919899d8a4",
+   "label": "n=1000 yao_cim seed=1",
+   "method": "yao_cim",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/yao_cim/9e919899d8a4/rep_1.json",
+   "reference": null,
+   "runtime_sec": 0.03,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9e919899d8a4",
+   "label": "n=1000 yao_cim seed=2",
+   "method": "yao_cim",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/yao_cim/9e919899d8a4/rep_2.json",
+   "reference": null,
+   "runtime_sec": 0.05,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "9e919899d8a4",
+   "label": "n=1000 yao_cim seed=3",
+   "method": "yao_cim",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/yao_cim/9e919899d8a4/rep_3.json",
+   "reference": null,
+   "runtime_sec": 0.19,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "6656af133c7e",
+   "label": "n=1000 dmave seed=1",
+   "method": "dmave",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/dmave/6656af133c7e/rep_1.json",
+   "reference": null,
+   "runtime_sec": 7.16,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "6656af133c7e",
+   "label": "n=1000 dmave seed=2",
+   "method": "dmave",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/dmave/6656af133c7e/rep_2.json",
+   "reference": null,
+   "runtime_sec": 9.16,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "6656af133c7e",
+   "label": "n=1000 dmave seed=3",
+   "method": "dmave",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/dmave/6656af133c7e/rep_3.json",
+   "reference": null,
+   "runtime_sec": 10.36,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "5c0840ced034",
+   "label": "n=1000 opg_nn seed=1",
+   "method": "opg_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/opg_nn/5c0840ced034/rep_1.json",
+   "reference": null,
+   "runtime_sec": 6.13,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "5c0840ced034",
+   "label": "n=1000 opg_nn seed=2",
+   "method": "opg_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/opg_nn/5c0840ced034/rep_2.json",
+   "reference": null,
+   "runtime_sec": 5.42,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "5c0840ced034",
+   "label": "n=1000 opg_nn seed=3",
+   "method": "opg_nn",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/opg_nn/5c0840ced034/rep_3.json",
+   "reference": null,
+   "runtime_sec": 6.29,
+   "seed": 3,
+   "status": "done"
+  },
+  {
+   "fit_hash": "028e4f358a23",
+   "label": "n=1000 direct_gaussian seed=1",
+   "method": "direct_gaussian",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/direct_gaussian/028e4f358a23/rep_1.json",
+   "reference": null,
+   "runtime_sec": 5.26,
+   "seed": 1,
+   "status": "done"
+  },
+  {
+   "fit_hash": "028e4f358a23",
+   "label": "n=1000 direct_gaussian seed=2",
+   "method": "direct_gaussian",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/direct_gaussian/028e4f358a23/rep_2.json",
+   "reference": null,
+   "runtime_sec": 6.55,
+   "seed": 2,
+   "status": "done"
+  },
+  {
+   "fit_hash": "028e4f358a23",
+   "label": "n=1000 direct_gaussian seed=3",
+   "method": "direct_gaussian",
+   "n": 1000,
+   "path": "/homes2/xmeng/Causal-SRM/outputs/ams/ams_mixture_v1/n_1000/fit/direct_gaussian/028e4f358a23/rep_3.json",
+   "reference": null,
+   "runtime_sec": 6.56,
+   "seed": 3,
+   "status": "done"
+  }
+ ],
+ "skipped_incompatible": [
+  [
+   1000,
+   "original_bce",
+   "gaussian",
+   "original_bce needs a p_V reference; 'gaussian' is not in valid_references ['oracle_marginal', 'external']"
+  ]
+ ],
+ "started": "2026-12-11T14:17:26+00:00",
+ "threads": 2,
+ "wall_sec": 533.8
+}

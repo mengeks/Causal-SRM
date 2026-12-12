@@ -42,3 +42,12 @@ experiments/clivio/param_combos.txt
 
 # Local Claude Code permissions
 .claude/settings.local.json
+
+# Reference papers, notes and third-party author code (local only)
+refs/
+
+# AMS experiments: regenerable cohort caches (outputs/ams/<dgp>/n_<n>/data/, external/data/)
+outputs/ams/**/data/
+# AMS fast path (smoke test, not results)
+outputs/ams_fast/
+outputs/tables/ams_fast/

@@ -1,0 +1,93 @@
+{
+ "data_hash": "f353154f4f39",
+ "dgp": {
+  "ab_dp": 0.75,
+  "direction_seed": 0,
+  "gamma": 1.0,
+  "k": 1,
+  "mix_mean": 0.8,
+  "mix_var": 0.36,
+  "n": 1000,
+  "n_ext": 20000,
+  "name": "ams_mixture_v1",
+  "noise": 1.0,
+  "p": 100,
+  "tau": 0.5,
+  "treat_share": 0.3
+ },
+ "evaluation": {
+  "att": {
+   "clip": 0.001,
+   "folds": 5,
+   "spline_knots": 6,
+   "spline_logit_C": 1.0
+  },
+  "n_store_eigvecs": 2,
+  "version": 2
+ },
+ "ext_hash": "88b5fd759ecf",
+ "fit_hash": "016c5787cb92",
+ "k": 1,
+ "method": "original_bce",
+ "reference": {
+  "fit": "ica_mixture",
+  "ica_mixture": {
+   "fun": "logcosh",
+   "max_iter": 1000,
+   "n_init": 3,
+   "n_mix": 2,
+   "reg_covar": 1e-06,
+   "tol": 0.0001
+  },
+  "kind": "external"
+ },
+ "reference_name": "external_ica_mixture",
+ "rng": "reference fit seed = rep; method fit seed = rep (networks add ams_estimators.SEED_OFFSET[role]); global seeds set_seed(rep) before every fit; ATT cross-fitting folds seed = rep",
+ "settings": {
+  "propensity": {
+   "batch_size": 64,
+   "clip_norm": 1.0,
+   "hidden": [
+    8
+   ],
+   "init": "random",
+   "l2": 0.001,
+   "lr": 0.001,
+   "max_epochs": 600,
+   "n_slices": 2,
+   "normalize": true,
+   "patience": 40,
+   "rank": 1,
+   "val_frac": 0.2
+  },
+  "valid_references": [
+   "oracle_marginal",
+   "external"
+  ],
+  "w_net": {
+   "clip_norm": 1.0,
+   "hidden": [
+    16,
+    16
+   ],
+   "init": "save",
+   "lam1": 0.0,
+   "lam2": 0.01,
+   "lam_l2": 0.001,
+   "lr": 0.003,
+   "max_epochs": 600,
+   "n_hutch": 4,
+   "n_slices": 3,
+   "n_val_probes": 16,
+   "patience": 40,
+   "rank": 2,
+   "s_prime": 1,
+   "split_offset": 888,
+   "stiefel": true,
+   "trace": "exact_qr",
+   "val_frac": 0.2,
+   "val_probes": "resample"
+  }
+ },
+ "version": "ams_estimators:original_bce-v2"
+}

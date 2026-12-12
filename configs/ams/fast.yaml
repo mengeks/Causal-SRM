@@ -1,0 +1,29 @@
+# Fast path: the main experiment at toy size (p = 10, n = 300, 2 replicates, <= 30 epochs).
+# Results go to outputs/ams_fast and outputs/tables/ams_fast (git-ignored), never next
+# to the paper outputs. Used two ways:
+#   python scripts/run/run_ams.py --config configs/ams/fast.yaml      # main grid, toy size
+#   python scripts/run/run_ams.py --config configs/ams/paper/<x>.yaml --fast
+# '--fast' merges everything below except 'base' / 'experiment' over the given config
+# (method and reference lists are left alone) and appends '_fast' to its name.
+# A smoke test of the plumbing only: these numbers are not results.
+base: paper/main.yaml
+experiment: main_fast
+output_root: outputs/ams_fast
+tables_root: outputs/tables/ams_fast
+dgp:
+  p: 10
+  n_ext: 3000
+grid:
+  sample_sizes: [300]
+  seed_start: 1
+  n_reps: 2
+_fast_net: &fast {max_epochs: 30, patience: 5}
+methods:
+  baptista: {w_net: *fast}
+  original_ism: {w_net: *fast, b_net: *fast}
+  original_bce: {w_net: *fast, propensity: *fast}
+  residualized: {w_net: *fast}
+  sasaki_nn: {s_net: *fast, w_net: *fast}
+  ref_sasaki_nn: {b_net: *fast, w_net: *fast}
+  opg_nn: {regression: *fast}
+  direct_gaussian: {regression: *fast}

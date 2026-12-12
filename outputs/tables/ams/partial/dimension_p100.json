@@ -1,0 +1,586 @@
+{
+ "b_hat_gate_warnings": [
+  "n=1000 original_bce x oracle_marginal: median b_score_mse 1.019 >= 1",
+  "n=1000 residualized x oracle_marginal: median b_score_mse 1.319 >= 1",
+  "n=1000 original_bce x external: median b_score_mse 1.003 >= 1",
+  "n=1000 residualized x external: median b_score_mse 1.023 >= 1",
+  "n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1"
+ ],
+ "config_file": "configs/ams/paper/dimension_p100.yaml",
+ "config_hash": "a0f98c6419c9",
+ "experiment": "dimension_p100",
+ "fast": false,
+ "files_written": [
+  "dimension_p100.csv",
+  "dimension_p100_reps.csv",
+  "dimension_p100_paired.csv",
+  "dimension_p100.json"
+ ],
+ "fit_hashes": [
+  [
+   "_att_benchmarks",
+   1000,
+   "80b8dabf0b78"
+  ],
+  [
+   "baptista",
+   1000,
+   "08b33ed095e8"
+  ],
+  [
+   "baptista",
+   1000,
+   "1043d12cb577"
+  ],
+  [
+   "baptista",
+   1000,
+   "946ded33415a"
+  ],
+  [
+   "direct_gaussian",
+   1000,
+   "1652efbf8588"
+  ],
+  [
+   "dmave",
+   1000,
+   "678787265cff"
+  ],
+  [
+   "opg_nn",
+   1000,
+   "c70ff8a9cce8"
+  ],
+  [
+   "oracle",
+   1000,
+   "f38dacb6d1b4"
+  ],
+  [
+   "original_bce",
+   1000,
+   "016c5787cb92"
+  ],
+  [
+   "original_bce",
+   1000,
+   "a9d32e1ec11f"
+  ],
+  [
+   "original_ism",
+   1000,
+   "3ffb96a6817b"
+  ],
+  [
+   "original_ism",
+   1000,
+   "73a2c8a853f1"
+  ],
+  [
+   "original_ism",
+   1000,
+   "a36fbecac526"
+  ],
+  [
+   "ref_sasaki_nn",
+   1000,
+   "09b57c48972b"
+  ],
+  [
+   "ref_sasaki_nn",
+   1000,
+   "765060846c88"
+  ],
+  [
+   "ref_sasaki_nn",
+   1000,
+   "f12faf8d3cbc"
+  ],
+  [
+   "residualized",
+   1000,
+   "47268427271b"
+  ],
+  [
+   "residualized",
+   1000,
+   "4c7b14e32273"
+  ],
+  [
+   "residualized",
+   1000,
+   "d56d90ea511a"
+  ],
+  [
+   "sasaki_nn",
+   1000,
+   "a43429517454"
+  ],
+  [
+   "sasaki_rbf",
+   1000,
+   "e4dc24056842"
+  ],
+  [
+   "yao_cim",
+   1000,
+   "ef2413d90f8c"
+  ]
+ ],
+ "git_revisions": [
+  "8b99d1f12900b65172862d46676204d16079175e+dirty"
+ ],
+ "n_expected": 880,
+ "n_fits": 66,
+ "output_root": "outputs/ams",
+ "partial": true,
+ "resolved_config": {
+  "dgp": {
+   "ab_dp": 0.75,
+   "direction_seed": 0,
+   "gamma": 1.0,
+   "k": 1,
+   "mix_mean": 0.8,
+   "mix_var": 0.36,
+   "n_ext": 20000,
+   "name": "ams_mixture_v1",
+   "noise": 1.0,
+   "p": 100,
+   "tau": 0.5,
+   "treat_share": 0.3
+  },
+  "evaluation": {
+   "att": {
+    "clip": 0.001,
+    "folds": 5,
+    "full_learners": [
+     "linear",
+     "gbm"
+    ],
+    "spline_knots": 6,
+    "spline_logit_C": 1.0
+   },
+   "att_benchmarks": true,
+   "n_store_eigvecs": 2
+  },
+  "experiment": "dimension_p100",
+  "grid": {
+   "methods": [
+    "oracle",
+    "baptista",
+    "original_ism",
+    "original_bce",
+    "residualized",
+    "sasaki_nn",
+    "ref_sasaki_nn",
+    "sasaki_rbf",
+    "yao_cim",
+    "dmave",
+    "opg_nn",
+    "direct_gaussian"
+   ],
+   "n_reps": 20,
+   "references": [
+    "oracle_marginal",
+    "external",
+    "gaussian"
+   ],
+   "sample_sizes": [
+    1000,
+    2000
+   ],
+   "seed_start": 1
+  },
+  "methods": {
+   "baptista": {
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "direct_gaussian": {
+    "regression": {
+     "activation": "tanh",
+     "batch_size": 64,
+     "hidden": [
+      64,
+      64
+     ],
+     "l2": 0.0001,
+     "lr": 0.001,
+     "max_epochs": 500,
+     "patience": 30,
+     "split_offset": 777,
+     "val_frac": 0.2
+    }
+   },
+   "dmave": {
+    "max_dim": 10,
+    "max_sweeps": null,
+    "method": "csmave",
+    "screen": null
+   },
+   "opg_nn": {
+    "regression": {
+     "activation": "tanh",
+     "batch_size": 64,
+     "hidden": [
+      64,
+      64
+     ],
+     "l2": 0.0001,
+     "lr": 0.001,
+     "max_epochs": 500,
+     "patience": 30,
+     "split_offset": 777,
+     "val_frac": 0.2
+    }
+   },
+   "oracle": {},
+   "original_bce": {
+    "propensity": {
+     "batch_size": 64,
+     "clip_norm": 1.0,
+     "hidden": [
+      8
+     ],
+     "init": "random",
+     "l2": 0.001,
+     "lr": 0.001,
+     "max_epochs": 600,
+     "n_slices": 2,
+     "normalize": true,
+     "patience": 40,
+     "rank": 1,
+     "val_frac": 0.2
+    },
+    "valid_references": [
+     "oracle_marginal",
+     "external"
+    ],
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "original_ism": {
+    "b_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 2,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 1,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "ref_sasaki_nn": {
+    "b_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 2,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 1,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "residualized": {
+    "regression": {
+     "kernel_ridge": {
+      "alpha": 1.0,
+      "gamma": null,
+      "kernel": "rbf"
+     },
+     "learner": "mlp",
+     "mlp": {
+      "activation": "tanh",
+      "alpha": 0.01,
+      "early_stopping": true,
+      "hidden": [
+       64
+      ],
+      "learning_rate_init": 0.001,
+      "max_iter": 1000,
+      "n_iter_no_change": 20,
+      "validation_fraction": 0.2
+     },
+     "n_folds": 5,
+     "project": true
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "sasaki_nn": {
+    "s_net": {
+     "baseline": "gaussian_lw",
+     "clip_norm": 1.0,
+     "hidden": [
+      64,
+      64
+     ],
+     "init": "random",
+     "lam1": 0.0,
+     "lam2": 0.0,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": null,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "hutchinson",
+     "val_frac": 0.2,
+     "val_probes": "fixed"
+    },
+    "w_net": {
+     "clip_norm": 1.0,
+     "hidden": [
+      16,
+      16
+     ],
+     "init": "save",
+     "lam1": 0.0,
+     "lam2": 0.01,
+     "lam_l2": 0.001,
+     "lr": 0.003,
+     "max_epochs": 600,
+     "n_hutch": 4,
+     "n_slices": 3,
+     "n_val_probes": 16,
+     "patience": 40,
+     "rank": 2,
+     "s_prime": 1,
+     "split_offset": 888,
+     "stiefel": true,
+     "trace": "exact_qr",
+     "val_frac": 0.2,
+     "val_probes": "resample"
+    }
+   },
+   "sasaki_rbf": {
+    "bnum": null,
+    "cvfold": null,
+    "lambda_list": null,
+    "sigma_list": null
+   },
+   "yao_cim": {
+    "bandwidth_scale": 1.0,
+    "chunk_size": 512,
+    "drop_isotropic": true,
+    "h_output": "directions",
+    "n_slices": 5,
+    "slice_bandwidth": "slice_cov",
+    "standardize": true
+   }
+  },
+  "output_root": "outputs/ams",
+  "references": {
+   "external": {
+    "fit": "ica_mixture",
+    "ica_mixture": {
+     "fun": "logcosh",
+     "max_iter": 1000,
+     "n_init": 3,
+     "n_mix": 2,
+     "reg_covar": 1e-06,
+     "tol": 0.0001
+    },
+    "kind": "external"
+   },
+   "external_gmm": {
+    "fit": "gmm",
+    "gmm": {
+     "covariance_type": "full",
+     "max_components": 4,
+     "n_init": 3,
+     "reg_covar": 0.001
+    },
+    "kind": "external"
+   },
+   "gaussian": {
+    "kind": "gaussian"
+   },
+   "oracle_control": {
+    "kind": "oracle_control"
+   },
+   "oracle_marginal": {
+    "kind": "oracle_marginal"
+   }
+  },
+  "runtime": {
+   "jobs": 1,
+   "threads": 4
+  },
+  "summary": {
+   "comparisons": [
+    {
+     "a": "original_ism",
+     "b": "baptista"
+    },
+    {
+     "a": "residualized",
+     "b": "original_ism"
+    },
+    {
+     "a": "original_ism",
+     "b": "ref_sasaki_nn"
+    }
+   ]
+  },
+  "tables_root": "outputs/tables/ams"
+ },
+ "total_fit_runtime_sec": 846.5,
+ "validation_checks": {
+  "cohort_by_agreement": 66,
+  "cohort_vs_cache": 66,
+  "ext_by_agreement": 15,
+  "ext_vs_cache": 15
+ },
+ "written": "2026-12-11T14:36:56+00:00"
+}

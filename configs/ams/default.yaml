@@ -1,0 +1,195 @@
+# Base configuration of the AMS journal experiments (refs/notes/ams_design_brief.md).
+#
+# Experiment files (configs/ams/paper/*.yaml, configs/ams/fast.yaml) name this file (or
+# another experiment file) as 'base' and override only what differs; the loader is
+# causal_embedding.utils.ams_config.load_experiment (deep merge, later wins, lists
+# replaced). Method and reference settings are merged over each module's own DEFAULTS
+# (models/ams_registry.resolve), so the values below are documentation copies of those
+# defaults; tests/test_ams_pipeline.py checks that they agree.
+#
+# Identity and caching (see utils/ams_config.py):
+#   cohort  data_hash = resolved dgp (incl. n, without n_ext) + cohort version + RNG scheme
+#   V_ext   ext_hash  = p, mix_mean, mix_var, direction_seed, n_ext + cohort version + RNG
+#   fit     fit_hash  = method + per-method version + resolved settings + data_hash + k +
+#                       evaluation settings/version + resolved reference (only for methods
+#                       that use one) + ext_hash (only for references fitted on V_ext)
+# The sweep grid (sample sizes, seeds, method and reference lists) is not hashed, so
+# adding a method, a reference or a sample size reuses every existing fit.
+#
+# RNG scheme for replicate id r (= seed): cohort ams_dgp.simulate_ams(dgp, seed=r)
+# (labelled data default_rng(r), external sample V_ext default_rng(r + 424242));
+# reference fit seed r; method fit seed r (each network adds
+# ams_estimators.SEED_OFFSET[role]); ATT cross-fitting folds seed r.
+
+experiment: default
+output_root: outputs/ams              # fits and (git-ignored) cohort caches
+tables_root: outputs/tables/ams       # validated summaries written by summarize_ams.py
+
+# ── DGP ams_mixture_v1 (simulations/ams_dgp.py; n is set by grid.sample_sizes) ──
+dgp:
+  name: ams_mixture_v1
+  p: 100                 # covariate dimension
+  k: 1                   # dimension of the outcome subspace span(alpha) (target dim)
+  n_ext: 20000           # external unlabeled sample V_ext ~ p_V for the 'external' reference.
+                         #   FastICA at p = 100 converges only with a large sample: 20000 gives
+                         #   held-out corr(r_hat, r_pV) ~ 0.99; 5000 / 10000 do not converge and
+                         #   are no better than N(0, I) (models/reference.py docstring).
+  mix_mean: 0.8          # Z_j ~ 1/2 N(-0.8, 0.36) + 1/2 N(0.8, 0.36)  (Var Z_j = 1)
+  mix_var: 0.36
+  gamma: 1.0             # logit e(V) = c + gamma (beta'V)^2; c ~ -1.899 for treat_share 0.3
+  treat_share: 0.3       # c solves E[e(V)] = treat_share (fixed 1e6-draw MC, deterministic)
+  tau: 0.5               # Y(1) = Y(0) + tau
+  noise: 1.0             # sd of eps in Y(0) = (alpha'V)^2 + eps
+  ab_dp: 0.75            # alpha'beta
+  direction_seed: 0      # Q (Haar), alpha, beta
+
+# ── Sweep grid (not part of any hash) ───────────────────────────────────────
+grid:
+  sample_sizes: [1000]   # total n (controls n0 ~ 0.7 n); fixed order, outermost
+  seed_start: 1          # replicate ids seed_start .. seed_start + n_reps - 1
+  n_reps: 20             # completeness target (alternatively 'seeds: [..]')
+  references: [oracle_marginal, external, gaussian]
+  methods: [oracle, baptista, original_ism, original_bce, residualized, sasaki_nn,
+            ref_sasaki_nn, sasaki_rbf, yao_cim, dmave, opg_nn, direct_gaussian]
+
+# ── References rho (models/reference.py; labels used in grid.references) ────
+references:
+  oracle_marginal: {kind: oracle_marginal}   # rho = p_V  (main setting)
+  oracle_control: {kind: oracle_control}     # rho = p(v | A=0): b = 0, Baptista = original
+  gaussian: {kind: gaussian}                 # N(0, I), misspecified
+  external:                                  # fitted on V_ext only
+    kind: external
+    fit: ica_mixture     # FastICA + per-source 1-D 2-component GMM (well specified)
+    ica_mixture: {max_iter: 1000, tol: 1.0e-4, fun: logcosh, n_mix: 2, n_init: 3,
+                  reg_covar: 1.0e-6}
+  external_gmm:                              # alternative external fit (slow at p = 100)
+    kind: external
+    fit: gmm
+    gmm: {max_components: 4, covariance_type: full, reg_covar: 1.0e-3, n_init: 3}
+
+# ── Method settings (copies of the module DEFAULTS) ─────────────────────────
+# YAML anchors (top-level keys starting with '_' are dropped by the loader).
+_w_net: &w_net           # ScoreRatioNet + ism.train_ism; ams_estimators.W_NET
+  rank: 2                # r' columns of W_v (W = b + d spans (alpha, beta) for rho = p_V)
+  s_prime: 1             # columns of W_obs (obs = Y)
+  hidden: [16, 16]       # tanh MLP psi
+  lam1: 0.0              # nuclear norm on W_v (Stiefel projection replaces it)
+  lam2: 1.0e-2           # nuclear norm on W_obs
+  lam_l2: 1.0e-3         # L2 on psi
+  lr: 3.0e-3
+  max_epochs: 600
+  patience: 40           # early stopping on validation ISM loss
+  val_frac: 0.2
+  clip_norm: 1.0
+  stiefel: true
+  trace: exact_qr        # exact_qr | hutchinson
+  n_hutch: 4
+  split_offset: 888      # validation split default_rng(seed + 888)
+  init: save             # random | sir | save (warm start of W_v; save = SAVE of V0 on Y0.
+                         #   Chosen against oracle score MSE: from 'random' the W net learned
+                         #   no direction for p >= 20 at n = 1000)
+  n_slices: 3            # SIR/SAVE slices for init
+  val_probes: resample   # hutchinson validation probes: resample (ism.train_ism) | fixed
+  n_val_probes: 16       # number of fixed validation probes
+# Ranks: W rank 2 and b rank 1 are the true structural dimensions under rho = p_V
+# (W spans (alpha, beta), b spans beta). Under gaussian / external b = s - r is (nearly)
+# full rank and a rank-1 b net removes only one direction of it: a fixed capacity choice
+# taken from the oracle_marginal structure, common to all methods sharing the net.
+_b_net: &b_net           # b = s - r (obs = zeros column); ams_estimators.B_NET
+  <<: *w_net             # init save = SAVE of V_all on A_all (random: b_hat stayed ~0)
+  rank: 1
+  lam2: 0.0
+  n_slices: 2
+_s_net: &s_net           # Sasaki stage 1, full control score s; ams_estimators.S_NET
+  <<: *w_net
+  rank: null             # null = p (full rank)
+  hidden: [64, 64]
+  lam2: 0.0
+  trace: hutchinson      # exact trace at r' = p = 100 is ~20x slower
+  n_hutch: 4
+  init: random           # (W_v is p x p: no warm start)
+  val_probes: fixed      # deterministic early-stopping criterion (fixed probes)
+  baseline: gaussian_lw  # s = Ledoit-Wolf Gaussian score of V0 + ISM correction (none = ref 0)
+_regression: &regression # TF MLP m(v) = E[Y | V] (opg_nn, direct_gaussian); REGRESSION
+  hidden: [64, 64]
+  activation: tanh
+  l2: 1.0e-4
+  lr: 1.0e-3
+  max_epochs: 500
+  patience: 30
+  val_frac: 0.2
+  batch_size: 64
+  split_offset: 777
+
+methods:
+  oracle: {}                       # H = Pn[d d'] from the true d (ceiling)
+  baptista:                        # one ISM net W(v, y), H = Pn[W W']
+    w_net: *w_net
+  original_ism:                    # d = W - b (two ISM nets); H_matrix readout recorded
+    w_net: *w_net
+    b_net: *b_net
+  original_bce:                    # workshop variant: b = grad log(1 - e_hat), BCE net
+    w_net: *w_net
+    propensity: {rank: 1, hidden: [8], normalize: true, init: random, n_slices: 2,
+                 lr: 1.0e-3, l2: 1.0e-3, max_epochs: 600, patience: 40, val_frac: 0.2,
+                 batch_size: 64, clip_norm: 1.0}
+    valid_references: [oracle_marginal, external]   # rho = p_V only (gaussian is skipped)
+  residualized:                    # d = W - m_W(V), K-fold cross-fitted regression
+    w_net: *w_net
+    regression:
+      n_folds: 5
+      learner: mlp                 # mlp | kernel_ridge
+      project: true                # regress the r' coordinates of W in span(W_v) (exact)
+      mlp: {hidden: [64], activation: tanh, alpha: 1.0e-2, learning_rate_init: 1.0e-3,
+            max_iter: 1000, early_stopping: true, validation_fraction: 0.2,
+            n_iter_no_change: 20}
+      kernel_ridge: {kernel: rbf, alpha: 1.0, gamma: null}   # gamma null -> 1 / p
+  sasaki_nn:                       # s by ISM (ref = 0), then d by ISM with ref = s_hat
+    s_net: *s_net
+    w_net: *w_net
+  ref_sasaki_nn:                   # s_hat = r + b_hat, then d by ISM with ref = s_hat
+    b_net: *b_net
+    w_net: *w_net
+  sasaki_rbf:                      # LSGDR (MATLAB translation); null = MATLAB default:
+    bnum: null                     #   min(n0, 100)
+    sigma_list: null               #   linspace(3, 10, 10)
+    lambda_list: null              #   logspace(-6, 1, 10)
+    cvfold: null                   #   5
+  yao_cim:                         # CIM (Yao et al. 2019), KDE + f^2 surrogate
+    n_slices: 5                    # needs n0 / n_slices > p (slice covariances)
+    bandwidth_scale: 1.0
+    slice_bandwidth: slice_cov     # slice_cov | pooled
+    standardize: true
+    drop_isotropic: true
+    h_output: directions           # directions | cim_x
+    chunk_size: 512
+  dmave:                           # csMAVE (CRAN MAVE translation)
+    method: csmave                 # csmave | csopg
+    max_dim: 10                    # package default; it changes the d = 1 estimate
+    screen: null                   # null = ceil(n0 / log n0) as in mave(); false = none
+    max_sweeps: null               # null = package schedule
+  opg_nn:                          # H = Pn[grad m grad m'] (central mean subspace)
+    regression: *regression
+  direct_gaussian:                 # q(y|v) = N(m(v), sigma2): d = (y - m)/sigma2 grad m
+    regression: *regression
+
+# ── Evaluation (enters the fit hash) ────────────────────────────────────────
+evaluation:
+  n_store_eigvecs: 2       # leading eigenvectors of H saved in every fit file
+  att_benchmarks: true     # once per cohort: oracle alpha'V, balancing beta'V, full
+                           #   covariate (full_learners) and unadjusted ATT
+  att:                     # models/att.att_metrics on the learned index (top eigvec of H)
+    folds: 5
+    spline_knots: 6
+    spline_logit_C: 1.0
+    clip: 1.0e-3
+    full_learners: [linear, gbm]   # benchmarks only
+
+# ── Summary (scripts/summarize/summarize_ams.py) ────────────────────────────
+summary:
+  comparisons: []          # paired per-seed comparisons [{a: method, b: method}]
+
+# ── Execution (not hashed) ──────────────────────────────────────────────────
+runtime:
+  jobs: 1                  # parallel worker processes (--jobs)
+  threads: 4               # BLAS / TF threads per worker (--threads)

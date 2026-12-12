@@ -135,3 +135,56 @@ Extension points:
   `pipeline.fit_treatment`.
 - New warm starts go in `pipeline.initial_directions`.
 - New DGPs go in `simulations/dgp.py`, together with the `simulate` dispatcher.
+
+## AMS journal-experiment modules
+
+Estimators of H = E0[d d'] (d = grad_v log q(y | v) on the control sample) for the AMS
+journal experiments. Every method has the same interface,
+`fit(V0, Y0, ctx, cfg, seed) -> dict(H=(p, p), d=(n0, p) or None, info=dict)`, where
+`ctx = dict(ref=Reference or None, V_all, A_all, Y_all, k, oracle)`; the directions are the
+top-k eigenvectors of H (`utils.metrics.top_eigvecs`).
+
+```text
+src/causal_embedding/
+├── simulations/ams_dgp.py      # DGP ams_mixture_v1 (non-Gaussian V = QZ, default p = 100), oracle scores
+├── models/
+│   ├── reference.py            # references rho: oracle_marginal, oracle_control, gaussian,
+│   │                           #   external (FastICA + 1-D mixtures, or GMM, fitted on V_ext)
+│   ├── ams_estimators.py       # oracle, baptista, original_ism, original_bce, residualized,
+│   │                           #   sasaki_nn, ref_sasaki_nn, opg_nn, direct_gaussian
+│   ├── lsgdr.py                # sasaki_rbf: LSGDR (Sasaki et al. 2015), MATLAB translation
+│   ├── cim.py                  # yao_cim: CIM (Yao et al. 2019), from the paper
+│   ├── dmave.py                # dmave: csMAVE (Xia 2007), CRAN MAVE translation
+│   └── ams_registry.py         # method name -> fit callable, version, uses_reference;
+│                               #   settings resolution over module defaults
+└── utils/ams_config.py         # experiment configs (base chains, fast overrides), job grid,
+                                #   data / fit hashes, output layout, atomic I/O
+```
+
+Minimum working example (Baptista's one-network estimator vs the original two-network
+method with the oracle marginal reference, toy size):
+
+```python
+from causal_embedding.simulations.ams_dgp import simulate_ams
+from causal_embedding.models.reference import build_reference
+from causal_embedding.models import ams_registry as reg
+from causal_embedding.utils.metrics import subspace_cos2, top_eigvecs
+
+data = simulate_ams({'p': 10, 'n': 600, 'n_ext': 2000}, seed=1)
+ref = build_reference({'kind': 'oracle_marginal'}, data, seed=1)
+c = data['A'] == 0
+ctx = dict(ref=ref, V_all=data['X'], A_all=data['A'], Y_all=data['Y'], k=1,
+           oracle=data['oracle'])
+for m in ('baptista', 'original_ism', 'dmave'):
+    out = reg.get_fit(m)(data['X'][c], data['Y'][c], ctx, reg.resolve(m), seed=1)
+    print(m, subspace_cos2(top_eigvecs(out['H'], 1)[0], data['alpha']))
+```
+
+New AMS methods: implement the interface as `fit_<name>(V0, Y0, ctx, cfg, seed)` in a
+module under `models/` that defines `DEFAULTS` (the method's settings; or a dict keyed by
+method name) and `METHOD_VERSION` (or per-method `METHOD_VERSIONS = {name: int}`), add
+`METHODS['<name>'] = MethodSpec('<module>', 'fit_<name>', uses_reference)` to
+`ams_registry.py` (version and defaults are read from the module), add its documented
+defaults to `configs/ams/default.yaml`, and list it in the experiment config's
+`grid.methods`; the runner then fits only the new method and reuses all other fits. Bump
+the method's version whenever its behaviour changes (also through shared defaults).
