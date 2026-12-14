@@ -1,0 +1,36 @@
+# Training ablation (T): why the W net fails at high p. W-net warm start (init) x
+# training length (epoch_scale multiplies max_epochs and patience) x projection
+# (trainable W_v, or W_v frozen at the oracle subspace orth[alpha, beta]), for the two
+# references where b is known to be simple (oracle_control: b = 0; oracle_marginal: b
+# spans beta). variant_grid generates the labels <method>[init=..,epoch_scale=..,
+# projection=..]; fit hashes use the resolved settings only, so
+#   - every fixed_oracle variant resolves to init = oracle (normalisation in resolve()):
+#     the four inits of one (epoch_scale, fixed_oracle) cell are one fit;
+#   - the default variant [init=save,epoch_scale=1,projection=trainable] is main.yaml's
+#     plain baptista / original_ism fit (shared, not refitted).
+# Diagnostics per fit: w_init_alpha_cos2 / w_final_alpha_cos2 (subspace cos2 of alpha
+# onto the initial / trained W_v), w_score_mse, w_selected_epoch, w_epochs_run and the
+# per-epoch histories (master_histories.jsonl). build_master.py writes
+# training_ablation_summary.csv grouped by (p, reference, method, w_init, w_epoch_scale,
+# w_projection) with frac_w_learned = share of fits with w_score_mse < 1.
+#
+#   bash experiments/run_ams_training_ablation.sh
+base: main.yaml
+experiment: training_ablation
+grid:
+  dgp:
+    p: [30, 50, 100]
+  seed_start: 1
+  n_reps: 5
+  references: [oracle_control, oracle_marginal]
+  methods: [oracle, baptista, original_ism]
+variant_grid:
+  baptista: &ablation
+    w_net.init: [random, save, dmave, oracle]
+    w_net.epoch_scale: [1, 2, 4]
+    w_net.projection: [trainable, fixed_oracle]
+  original_ism: *ablation
+summary:
+  comparisons:
+    - {a: original_ism, b: baptista}
+    - {a: 'original_ism[init=oracle,epoch_scale=1,projection=fixed_oracle]', b: original_ism}

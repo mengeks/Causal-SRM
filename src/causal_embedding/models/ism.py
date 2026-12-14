@@ -93,11 +93,16 @@ def ism_loss(net, V_tf, obs_tf, *, trace='exact_qr', n_hutch=4, ref_tf=None):
 
 def train_ism(net, V_np, obs_np, *, val_frac, max_epochs, lr, lam1, lam2, lam_l2,
               patience, clip_norm, stiefel=True, trace='exact_qr', n_hutch=4,
-              seed=0, split_offset=888, min_delta=1e-5, verbose_every=0, ref_np=None):
+              seed=0, split_offset=888, min_delta=1e-5, verbose_every=0, ref_np=None,
+              history=None):
     """Full-batch ISM training with validation early stopping.
 
     The validation loss uses the same trace estimator as training. ``ref_np``
     (n x p): reference score s_rho(V_i); None is the N(0, I) reference.
+    ``history``: optional list; if given, ``(train_loss, val_loss)`` is appended every
+    epoch (train_loss = the regularised training objective returned by ``ism_step``,
+    val_loss = the validation ISM). It only records values already computed, so the
+    training result is identical with or without it.
     Returns (selected_epoch, best_val_ism, epochs_run).
     """
     n = len(V_np)
@@ -121,11 +126,13 @@ def train_ism(net, V_np, obs_np, *, val_frac, max_epochs, lr, lam1, lam2, lam_l2
     kw = dict(trace=trace, n_hutch=n_hutch)
 
     for epoch in range(1, max_epochs + 1):
-        ism_step(net, opt, V_tr, O_tr, lam1=lam1, lam2=lam2, lam_l2=lam_l2,
-                 clip_norm=clip_norm, ref_tf=R_tr, **kw)
+        tr_loss = ism_step(net, opt, V_tr, O_tr, lam1=lam1, lam2=lam2, lam_l2=lam_l2,
+                           clip_norm=clip_norm, ref_tf=R_tr, **kw)
         if stiefel:
             stiefel_project(net)
         val = ism_loss(net, V_val, O_val, ref_tf=R_val, **kw)
+        if history is not None:
+            history.append((tr_loss, val))
         if verbose_every and epoch % verbose_every == 0:
             print(f"    [ISM] ep {epoch:>4}/{max_epochs}  val_ISM={val:.5f}")
         if val < best_val - min_delta:

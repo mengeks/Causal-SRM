@@ -27,10 +27,17 @@ from causal_embedding.models import ams_registry as reg            # noqa: E402
 from causal_embedding.utils import ams_config as ac                  # noqa: E402
 
 BRIEF_METHODS = ['oracle', 'baptista', 'original_ism', 'original_bce', 'residualized',
+                 'residualized_projected', 'residualized_oracle',
                  'sasaki_nn', 'ref_sasaki_nn', 'sasaki_rbf', 'yao_cim', 'dmave', 'opg_nn',
                  'direct_gaussian']
 BRIEF_NEEDS_REF = {'baptista', 'original_ism', 'original_bce', 'residualized',
-                   'ref_sasaki_nn'}
+                   'residualized_projected', 'residualized_oracle', 'ref_sasaki_nn'}
+# round-2 grids (refs/notes/ams_round2_brief.md section 4); paused methods are in no grid
+PAUSED = {'original_bce', 'opg_nn', 'direct_gaussian'}
+MAIN_METHODS = [m for m in BRIEF_METHODS if m not in PAUSED]
+MAIN_NEEDS_REF = BRIEF_NEEDS_REF - PAUSED
+MAIN_REFS = ['oracle_control', 'oracle_marginal', 'external', 'gaussian']
+MAIN_P = [5, 10, 20, 30, 50, 100]
 PAPER = REPO / 'configs' / 'ams' / 'paper'
 
 
@@ -69,56 +76,109 @@ def test_default_yaml_matches_module_defaults():
 
 
 def test_main_grid_and_hash_reuse():
+    """Round-2 configs: main is the full grid (methods x references x p sweep); the
+    punchline configs select from it and share its fits; baptista_vs_original has its own
+    DGP; the training ablation's default variant is main's fit; the suite lists them all.
+    (Replaces the round-1 version, which counted main.yaml's n in {1000, 2000} grid and
+    checked dimension_p50/p100.yaml: those files are superseded by grid.dgp.p.)"""
     main = ac.load_experiment(PAPER / 'main.yaml')
     keys, skipped = ac.expand_grid(main)
-    n_ref = len(BRIEF_NEEDS_REF) * 3 - 1           # original_bce x gaussian is skipped
-    n_free = len(BRIEF_METHODS) - len(BRIEF_NEEDS_REF)
-    assert len(keys) == 2 * (1 + n_ref + n_free)   # + ATT benchmarks per sample size
-    assert [(n, m, r) for n, m, r, _ in skipped] == [(1000, 'original_bce', 'gaussian'),
-                                                     (2000, 'original_bce', 'gaussian')]
-    assert ac.seeds(main) == list(range(1, 21))
-    assert main['dgp']['p'] == 30
-    # dimension sweep: same grid and settings as main, only p differs (own cohorts)
-    for P in (50, 100):
-        dim = ac.load_experiment(PAPER / f'dimension_p{P}.yaml')
-        assert dim['dgp'] == {**main['dgp'], 'p': P}
-        assert dim['grid'] == main['grid'] and dim['methods'] == main['methods']
-        assert {k.data_hash for k in ac.expand_grid(dim)[0]}.isdisjoint(
-            {k.data_hash for k in keys})
+    assert main['grid']['methods'] == MAIN_METHODS and not PAUSED & set(main['grid']['methods'])
+    assert main['grid']['references'] == MAIN_REFS
+    assert [pt['p'] for pt in ac.dgp_points(main)] == MAIN_P
+    n_ref = len(MAIN_NEEDS_REF) * len(MAIN_REFS)           # every pair is compatible
+    n_free = len(MAIN_METHODS) - len(MAIN_NEEDS_REF)
+    assert skipped == []
+    assert len(keys) == len(MAIN_P) * (1 + n_ref + n_free)  # + ATT benchmarks per point
+    assert len({k.fit_hash for k in keys}) == len(keys)
+    assert ac.seeds(main) == list(range(1, 21)) and main['grid']['sample_sizes'] == [1000]
+    # sweep points are separate cohorts
+    by_p = {}
+    for k in keys:
+        by_p.setdefault(k.meta['dgp']['p'], set()).add(k.data_hash)
+    assert sorted(by_p) == MAIN_P and all(len(v) == 1 for v in by_p.values())
+    assert len(set().union(*by_p.values())) == len(MAIN_P)
+    # round-1 pilot fits of unchanged methods are reused (hashes of the round-1 code)
+    got = {(k.meta['dgp']['p'], k.method): k.fit_hash for k in keys}
+    assert got[(30, 'dmave')] == '6656af133c7e' and got[(50, 'dmave')] == '928b276d4e29'
+    assert got[(30, '_att_benchmarks')] == 'bd7e533e3be5'
     # reference-free methods are fitted once per cohort, not per reference
     free = [k for k in keys if k.method == 'sasaki_rbf']
-    assert len(free) == 2 and all(k.reference is None for k in free)
+    assert len(free) == len(MAIN_P) and all(k.reference is None for k in free)
     assert 'reference' in free[0].meta and free[0].meta['reference'] is None
-    # sub-experiments with main's DGP reuse main's fits (identical hashes)
-    main_hashes = {(k.n, k.method, k.reference): k.fit_hash for k in keys}
-    for sub in ('sasaki_vs_original', 'residualization'):
+    # punchline configs with main's DGP select from main and share its fits
+    main_hashes = {(k.n, k.meta['dgp']['p'], k.label, k.reference): k.fit_hash for k in keys}
+    subs = {'residualization': ['oracle', 'original_ism', 'residualized',
+                                'residualized_projected', 'residualized_oracle'],
+            'sasaki_vs_original': ['oracle', 'sasaki_rbf', 'sasaki_nn', 'ref_sasaki_nn',
+                                   'original_ism'],
+            'yao_vs_original': ['oracle', 'yao_cim', 'original_ism'],
+            'dmave_vs_original': ['oracle', 'dmave', 'baptista', 'original_ism']}
+    for sub, methods in subs.items():
         cfg = ac.load_experiment(PAPER / f'{sub}.yaml')
-        assert cfg['experiment'] == sub
-        for k in ac.expand_grid(cfg)[0]:
-            if (k.n, k.method, k.reference) in main_hashes:
-                assert main_hashes[(k.n, k.method, k.reference)] == k.fit_hash, (sub, k)
+        assert cfg['experiment'] == sub and cfg['grid']['methods'] == methods
+        assert cfg['methods'] == main['methods'] and cfg['dgp'] == main['dgp']
+        sk = ac.expand_grid(cfg)[0]
+        assert sk and all(main_hashes[(k.n, k.meta['dgp']['p'], k.label, k.reference)]
+                          == k.fit_hash for k in sk), sub
+        comps = cfg['summary']['comparisons']
+        assert comps and all(c['a'] in methods + ['original_ism:matrix'] and
+                             c['b'] in methods + ['original_ism:matrix'] for c in comps)
+    assert {'a': 'original_ism', 'b': 'original_ism:matrix'} in \
+        ac.load_experiment(PAPER / 'yao_vs_original.yaml')['summary']['comparisons']
     bvo = ac.load_experiment(PAPER / 'baptista_vs_original.yaml')
-    assert 'oracle_control' in bvo['grid']['references']
-    assert {'baptista', 'original_ism'} <= set(bvo['grid']['methods'])
+    assert bvo['grid']['references'] == MAIN_REFS
+    assert bvo['grid']['methods'] == ['oracle', 'baptista', 'original_ism', 'residualized']
+    assert [pt['p'] for pt in ac.dgp_points(bvo)] == MAIN_P and ac.seeds(bvo) == ac.seeds(main)
     # its own DGP (b competes with d): own cohorts, no shared fits with main
-    assert bvo['dgp']['gamma'] == 3.0 and bvo['dgp']['p'] == 20
-    assert {k.data_hash for k in ac.expand_grid(bvo)[0]}.isdisjoint(
-        {k.data_hash for k in keys})
+    assert bvo['dgp'] == {**main['dgp'], 'gamma': 3.0}
+    bkeys = ac.expand_grid(bvo)[0]
+    assert {k.data_hash for k in bkeys}.isdisjoint({k.data_hash for k in keys})
     assert bvo['methods'] == main['methods'] and bvo['evaluation'] == main['evaluation']
+    # training ablation: 2 x 4 x 3 x 2 generated labels; the default variant is main's fit;
+    # fixed_oracle variants collapse across init (normalisation in resolve)
+    abl = ac.load_experiment(PAPER / 'training_ablation.yaml')
+    assert [pt['p'] for pt in ac.dgp_points(abl)] == [30, 50, 100]
+    assert ac.seeds(abl) == [1, 2, 3, 4, 5]
+    assert abl['grid']['references'] == ['oracle_control', 'oracle_marginal']
+    labels = ac.method_labels(abl)
+    assert len(labels) == 3 + 2 * 4 * 3 * 2
+    akeys = ac.expand_grid(abl)[0]
+    for base in ('baptista', 'original_ism'):
+        dflt = f'{base}[init=save,epoch_scale=1,projection=trainable]'
+        for k in akeys:
+            if k.label == dflt:
+                assert main_hashes[(k.n, k.meta['dgp']['p'], base, k.reference)] == k.fit_hash
+        for es in (1, 2, 4):
+            fixed = {k.fit_hash for k in akeys if k.method == base and k.label.endswith(
+                f'epoch_scale={es},projection=fixed_oracle]') and k.meta['dgp']['p'] == 30
+                and k.reference == 'oracle_marginal'}
+            assert len(fixed) == 1
+    per_cell = 1 + 2 * 2 * (4 * 3 + 3) + 1          # ATT, refs x methods x unique fits, oracle
+    assert len({k.fit_hash for k in akeys}) == 3 * per_cell
+    # the suite lists every round-2 experiment and deduplicates across them
+    suite = ac.load_suite(PAPER / 'suite.yaml')
+    assert [c['experiment'] for _, c in suite] == [
+        'main', 'baptista_vs_original', 'residualization', 'sasaki_vs_original',
+        'yao_vs_original', 'dmave_vs_original', 'training_ablation']
+    ukeys, ulabels = ac.expand_suite(suite)
+    n_abl_new = len({k.fit_hash for k in akeys} - {k.fit_hash for k in keys})
+    assert len(ukeys) == len(keys) + len(bkeys) + n_abl_new
+    assert len({ac.output_root(c) for _, c in suite}) == 1
     # grid changes never change hashes; setting changes do
     more = copy.deepcopy(main)
     more['grid']['sample_sizes'] = [500, 1000, 2000]
     more['grid']['methods'] = ['baptista']
-    k1 = ac.fit_key(main, 1000, 'baptista', 'external')
-    assert ac.fit_key(more, 1000, 'baptista', 'external').fit_hash == k1.fit_hash
-    assert ac.fit_key(main, 1000, 'baptista', 'gaussian').fit_hash != k1.fit_hash
+    k1 = ac.fit_key(main, 1000, 'baptista', 'external', {'p': 30})
+    assert ac.fit_key(more, 1000, 'baptista', 'external', {'p': 30}).fit_hash == k1.fit_hash
+    assert ac.fit_key(main, 1000, 'baptista', 'gaussian', {'p': 30}).fit_hash != k1.fit_hash
     assert ac.fit_key(main, 1000, 'yao_cim', None).fit_hash == \
         ac.fit_key(main, 1000, 'yao_cim', 'gaussian').fit_hash
     changed = copy.deepcopy(main)
     changed['methods']['baptista']['w_net']['lr'] = 1e-2
-    assert ac.fit_key(changed, 1000, 'baptista', 'external').fit_hash != k1.fit_hash
-    assert ac.fit_key(changed, 1000, 'original_ism', 'external').fit_hash == \
-        ac.fit_key(main, 1000, 'original_ism', 'external').fit_hash
+    assert ac.fit_key(changed, 1000, 'baptista', 'external', {'p': 30}).fit_hash != k1.fit_hash
+    assert ac.fit_key(changed, 1000, 'original_ism', 'external', {'p': 30}).fit_hash == \
+        ac.fit_key(main, 1000, 'original_ism', 'external', {'p': 30}).fit_hash
     with pytest.raises(ValueError, match='not in the config grid'):
         ac.expand_grid(main, methods=['not_a_method'])
 
@@ -165,7 +225,7 @@ def test_registry_is_generic(monkeypatch):
     assert reg.resolve('fake', {'alpha': 2.0}) == {'alpha': 2.0}
     assert reg.get_fit('fake') is mod.fit_fake
     assert reg.method_version('baptista') != reg.method_version('direct_gaussian')
-    assert reg.method_version('baptista').endswith('baptista-v2')
+    assert reg.method_version('baptista').endswith('baptista-v3')
 
 
 def test_fast_overrides_keep_lists():
@@ -175,6 +235,23 @@ def test_fast_overrides_keep_lists():
     assert cfg['grid']['methods'] == plain['grid']['methods']
     assert cfg['grid']['references'] == plain['grid']['references']
     assert cfg['dgp']['p'] == 10 and cfg['output_root'] == 'outputs/ams_fast'
+    # --fast works on every config of the suite: toy grid, fast roots, variants kept
+    suite = ac.load_suite(PAPER / 'suite.yaml', fast=True)
+    plain = dict((c['experiment'], c) for _, c in ac.load_suite(PAPER / 'suite.yaml'))
+    for _, c in suite:
+        name = c['experiment'][:-len('_fast')]
+        assert c['experiment'].endswith('_fast') and name in plain
+        assert [pt['p'] for pt in ac.dgp_points(c)] == [5, 10]
+        assert c['grid']['sample_sizes'] == [300] and ac.seeds(c) == [1, 2]
+        assert c['dgp']['n_ext'] == 3000 and c['tables_root'] == 'outputs/tables/ams_fast'
+        assert ac.method_labels(c) == ac.method_labels(plain[name])
+        assert c['grid']['references'] == plain[name]['grid']['references']
+        for m in c['grid']['methods']:
+            for net, ns in ac.label_settings(c, m)[1].items():
+                if isinstance(ns, dict) and 'max_epochs' in ns:
+                    assert ns['max_epochs'] <= 30, (name, m, net)
+    keys, _ = ac.expand_suite(suite)
+    assert len({k.fit_hash for k in keys}) == len(keys)
 
 
 # ── integration: runner -> summarizer ───────────────────────────────────────
@@ -210,6 +287,7 @@ def _write_cfg(path, methods, out, tables):
            'output_root': str(out), 'tables_root': str(tables),
            'dgp': {'p': 10, 'n_ext': 500},
            'grid': {'sample_sizes': [200], 'seeds': [1, 2], 'methods': methods,
+                    'dgp': {'p': [10]},       # one point (fast.yaml sweeps p in {5, 10})
                     'references': ['oracle_marginal', 'gaussian']},
            'methods': {'baptista': {'w_net': {'max_epochs': 5, 'patience': 2}}},
            'summary': {'comparisons': [{'a': 'oracle', 'b': 'baptista'}]},

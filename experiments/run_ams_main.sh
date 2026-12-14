@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Main AMS experiment: all methods x reference {oracle_marginal, external, gaussian} x n in {1000, 2000}, replicates 1-20 (p = 30).
+# Main AMS experiment (round 2): all active methods x reference {oracle_control, oracle_marginal, external, gaussian} x p in {5, 10, 20, 30, 50, 100}, n = 1000, replicates 1-20.
 # Runs the missing fits (cached fits and cohorts are reused), then validates the full
 # grid and writes outputs/tables/ams/main{.csv,_reps.csv,_paired.csv,.json}.
 #

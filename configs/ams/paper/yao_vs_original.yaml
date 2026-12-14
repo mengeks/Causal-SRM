@@ -1,0 +1,16 @@
+# Punchline 4, pointwise vs matrix subtraction: original_ism (H = Pn[(W - b)(W - b)'])
+# vs its matrix readout original_ism:matrix (H = Pn[W W'] - Pn[b b'], the same fitted
+# nets: a derived row of every original_ism fit, no extra fit) vs Yao et al.'s CIM
+# (yao_cim, a difference of two density-based matrices). Same settings as main.yaml
+# (fits reused). The ':matrix' comparison is computed by summarize_ams.py and by
+# build_master.py from the matrix_* metrics of the original_ism fits.
+#
+#   bash experiments/run_ams_yao_vs_original.sh
+base: main.yaml
+experiment: yao_vs_original
+grid:
+  methods: [oracle, yao_cim, original_ism]
+summary:
+  comparisons:
+    - {a: original_ism, b: yao_cim}
+    - {a: original_ism, b: 'original_ism:matrix'}

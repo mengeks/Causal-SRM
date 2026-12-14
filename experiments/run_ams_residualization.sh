@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# original_ism vs residualized vs original_bce across references (plus the H_matrix readout).
+# PL2: original_ism vs residualized, residualized_projected, residualized_oracle across references and p (fits shared with main).
 # Runs the missing fits (cached fits and cohorts are reused), then validates the full
 # grid and writes outputs/tables/ams/residualization{.csv,_reps.csv,_paired.csv,.json}.
 #

@@ -1,9 +1,23 @@
 # AMS simulation study: design and pilot results
 
+## Round 2 (2026-12-14)
+
+The full round-2 suite has been run: 6120 fits, 20 paired seeds, n = 1000,
+p ∈ {5, 10, 20, 30, 50, 100}, 0 errors. Results and training diagnostics are in
+[ams_round2_results.md](ams_round2_results.md), with tables in
+`outputs/tables/ams/round2/`. Two pilot conclusions changed. At γ = 3, p = 20,
+original_ism's edge over Baptista is about half the pilot effect and does not hold at
+other p; residualized is the robust winner at p ≤ 30 (in alpha_cos2 and, more strongly,
+in ATT error). All NN estimators fail at
+p ≥ 50 because the W net cannot learn its projection there; dMAVE does not have this
+problem. The pilot text below is kept for reference.
+
 Status (2026-12-11): the pipeline is complete and tested. **All results below are 3-replicate
 pilots at n = 1000**; the full grid (20 replicates, n ∈ {1000, 2000}) has not been run.
-The tables are in `outputs/tables/ams/partial/` and the fits in `outputs/ams/`. The full run
-reuses them. How to run everything is in [README.md](../README.md#ams-journal-experiments).
+The tables are in `outputs/tables/ams/pilot_round1/` (moved from `partial/` in round 2) and
+the fits in `outputs/ams/`. Round 2 (`configs/ams/paper/suite.yaml`, brief
+`refs/notes/ams_round2_brief.md`) supersedes the experiment list in section 5 and reuses the
+pilot cohorts and the fits of unchanged methods. How to run everything is in [README.md](../README.md#ams-journal-experiments).
 
 ## 1. Target and notation
 
@@ -168,9 +182,9 @@ each.
    `sasaki_rbf` at p ≥ 30 (kernel width grid).
 2. Decide how to report original_ism at p ≥ 50. Options: report it with the β-contamination
    explanation, or gate the ISM rows on w_score_mse < 1.
-3. Run the full grid (20 replicates, n ∈ {1000, 2000}):
-   `JOBS=8 THREADS=4 bash experiments/run_ams_dimension.sh` (also covers main), then the
-   three sub-experiment wrappers.
+3. Run the full grid. Superseded by round 2: `JOBS=8 THREADS=4 bash
+   experiments/run_ams_round2.sh` (p ∈ {5, …, 100}, n = 1000, 20 replicates; the dimension
+   wrapper was removed).
 4. Smaller items:
    - pytest is not a declared dependency;
    - ATT is computed only for k = 1;

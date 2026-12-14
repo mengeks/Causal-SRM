@@ -29,6 +29,8 @@ Oracle callables (analytic; evaluation and oracle references only), rows of V:
   m(V)                 = E[Y(0) | V] = ||alpha'v||^2
   log_q(V, Y), d(V, Y) = grad_v log q(y | v) = (y - m(v)) / noise^2 * 2 alpha alpha'v
   t(V, Y)              = s + d
+Non-callable entries: intercept (c) and noise_sd (sd of eps, so Y | V, A=0 ~
+N(m(V), noise_sd^2); used by the residualized_oracle diagnostic method).
 """
 
 from functools import lru_cache
@@ -126,7 +128,8 @@ def ams_intercept(dgp):
 # ── Oracle functions ─────────────────────────────────────────────────────────
 
 def make_oracle(dgp):
-    """Dict of analytic callables (V: (n, p); Y: (n,)); see module docstring."""
+    """Dict of analytic callables (V: (n, p); Y: (n,)) plus the scalars 'intercept' and
+    'noise_sd'; see module docstring."""
     c = _cfg(dgp)
     Q, alpha, beta = make_ams_directions(c)
     A_mat = alpha[:, None] if alpha.ndim == 1 else alpha
@@ -181,7 +184,7 @@ def make_oracle(dgp):
 
     return dict(r_pV=r_pV, b_marginal=b_marginal, s=s, d=d, t=t, e=e, m=m,
                 log_pV=log_pV, log_p_control=log_p_control, log_q=log_q,
-                log1m_e=log1m_e, intercept=c0)
+                log1m_e=log1m_e, intercept=c0, noise_sd=float(c['noise']))
 
 
 # ── Simulation ───────────────────────────────────────────────────────────────

@@ -1,0 +1,299 @@
+{
+ "configs": [
+  {
+   "config": "configs/ams/paper/main.yaml",
+   "config_hash": "6d894706eeec",
+   "experiment": "main",
+   "ignored_setting_folders": 303,
+   "n_label_fits": 3600,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 3600,
+    "cohort_vs_cache": 3600,
+    "ext_by_agreement": 720,
+    "ext_vs_cache": 720
+   }
+  },
+  {
+   "config": "configs/ams/paper/baptista_vs_original.yaml",
+   "config_hash": "cc5b112098bd",
+   "experiment": "baptista_vs_original",
+   "ignored_setting_folders": 291,
+   "n_label_fits": 1680,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 1680,
+    "cohort_vs_cache": 1680,
+    "ext_by_agreement": 360,
+    "ext_vs_cache": 360
+   }
+  },
+  {
+   "config": "configs/ams/paper/residualization.yaml",
+   "config_hash": "4e8224449480",
+   "experiment": "residualization",
+   "ignored_setting_folders": 170,
+   "n_label_fits": 2160,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 2160,
+    "cohort_vs_cache": 2160,
+    "ext_by_agreement": 480,
+    "ext_vs_cache": 480
+   }
+  },
+  {
+   "config": "configs/ams/paper/sasaki_vs_original.yaml",
+   "config_hash": "3cf24052c4b6",
+   "experiment": "sasaki_vs_original",
+   "ignored_setting_folders": 145,
+   "n_label_fits": 1440,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 1440,
+    "cohort_vs_cache": 1440,
+    "ext_by_agreement": 240,
+    "ext_vs_cache": 240
+   }
+  },
+  {
+   "config": "configs/ams/paper/yao_vs_original.yaml",
+   "config_hash": "adc8c4d51068",
+   "experiment": "yao_vs_original",
+   "ignored_setting_folders": 133,
+   "n_label_fits": 840,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 840,
+    "cohort_vs_cache": 840,
+    "ext_by_agreement": 120,
+    "ext_vs_cache": 120
+   }
+  },
+  {
+   "config": "configs/ams/paper/dmave_vs_original.yaml",
+   "config_hash": "53805ebb5e2d",
+   "experiment": "dmave_vs_original",
+   "ignored_setting_folders": 254,
+   "n_label_fits": 1320,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 1320,
+    "cohort_vs_cache": 1320,
+    "ext_by_agreement": 240,
+    "ext_vs_cache": 240
+   }
+  },
+  {
+   "config": "configs/ams/paper/training_ablation.yaml",
+   "config_hash": "d952074b1ff7",
+   "experiment": "training_ablation",
+   "ignored_setting_folders": 128,
+   "n_label_fits": 1530,
+   "n_problems": 0,
+   "n_skipped_pairs": 0,
+   "output_root": "outputs/ams",
+   "validation_checks": {
+    "cohort_by_agreement": 1530,
+    "cohort_vs_cache": 1530,
+    "ext_by_agreement": 0,
+    "ext_vs_cache": 0
+   }
+  }
+ ],
+ "experiments": {
+  "baptista_vs_original": {
+   "b_hat_gate_warnings": [
+    "p=50 n=1000 residualized x oracle_marginal: median b_score_mse 1.025 >= 1",
+    "p=50 n=1000 residualized x external: median b_score_mse 1.016 >= 1",
+    "p=50 n=1000 residualized x gaussian: median b_score_mse 1.002 >= 1",
+    "p=100 n=1000 residualized x oracle_marginal: median b_score_mse 1.084 >= 1",
+    "p=100 n=1000 residualized x external: median b_score_mse 1.026 >= 1",
+    "p=100 n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1"
+   ],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 48,
+   "n_rep_rows": 2640,
+   "n_summary_rows": 132
+  },
+  "dmave_vs_original": {
+   "b_hat_gate_warnings": [],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 48,
+   "n_rep_rows": 2280,
+   "n_summary_rows": 114
+  },
+  "main": {
+   "b_hat_gate_warnings": [
+    "p=5 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.178 >= 1",
+    "p=5 n=1000 residualized_oracle x external: median b_score_mse 1.107 >= 1",
+    "p=5 n=1000 residualized_oracle x gaussian: median b_score_mse 1.058 >= 1",
+    "p=10 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.515 >= 1",
+    "p=10 n=1000 residualized_oracle x external: median b_score_mse 1.388 >= 1",
+    "p=10 n=1000 residualized_oracle x gaussian: median b_score_mse 1.043 >= 1",
+    "p=20 n=1000 residualized x oracle_marginal: median b_score_mse 1.027 >= 1",
+    "p=20 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.126 >= 1",
+    "p=20 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 2.053 >= 1",
+    "p=20 n=1000 residualized x external: median b_score_mse 1.010 >= 1",
+    "p=20 n=1000 residualized_projected x external: median b_score_mse 1.100 >= 1",
+    "p=20 n=1000 residualized_oracle x external: median b_score_mse 1.716 >= 1",
+    "p=20 n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1",
+    "p=20 n=1000 residualized_oracle x gaussian: median b_score_mse 1.041 >= 1",
+    "p=30 n=1000 residualized x oracle_marginal: median b_score_mse 1.125 >= 1",
+    "p=30 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.193 >= 1",
+    "p=30 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 2.017 >= 1",
+    "p=30 n=1000 residualized x external: median b_score_mse 1.066 >= 1",
+    "p=30 n=1000 residualized_projected x external: median b_score_mse 1.127 >= 1",
+    "p=30 n=1000 residualized_oracle x external: median b_score_mse 1.542 >= 1",
+    "p=30 n=1000 residualized x gaussian: median b_score_mse 1.005 >= 1",
+    "p=30 n=1000 residualized_projected x gaussian: median b_score_mse 1.010 >= 1",
+    "p=30 n=1000 residualized_oracle x gaussian: median b_score_mse 1.040 >= 1",
+    "p=50 n=1000 residualized x oracle_marginal: median b_score_mse 1.217 >= 1",
+    "p=50 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.232 >= 1",
+    "p=50 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.287 >= 1",
+    "p=50 n=1000 residualized x external: median b_score_mse 1.078 >= 1",
+    "p=50 n=1000 residualized_projected x external: median b_score_mse 1.084 >= 1",
+    "p=50 n=1000 residualized_oracle x external: median b_score_mse 1.108 >= 1",
+    "p=50 n=1000 residualized x gaussian: median b_score_mse 1.004 >= 1",
+    "p=50 n=1000 residualized_projected x gaussian: median b_score_mse 1.004 >= 1",
+    "p=50 n=1000 residualized_oracle x gaussian: median b_score_mse 1.006 >= 1",
+    "p=100 n=1000 residualized x oracle_marginal: median b_score_mse 1.405 >= 1",
+    "p=100 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.397 >= 1",
+    "p=100 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.427 >= 1",
+    "p=100 n=1000 residualized x external: median b_score_mse 1.045 >= 1",
+    "p=100 n=1000 residualized_projected x external: median b_score_mse 1.044 >= 1",
+    "p=100 n=1000 residualized_oracle x external: median b_score_mse 1.048 >= 1",
+    "p=100 n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1",
+    "p=100 n=1000 residualized_projected x gaussian: median b_score_mse 1.003 >= 1",
+    "p=100 n=1000 residualized_oracle x gaussian: median b_score_mse 1.004 >= 1"
+   ],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 96,
+   "n_rep_rows": 4560,
+   "n_summary_rows": 228
+  },
+  "residualization": {
+   "b_hat_gate_warnings": [
+    "p=5 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.178 >= 1",
+    "p=5 n=1000 residualized_oracle x external: median b_score_mse 1.107 >= 1",
+    "p=5 n=1000 residualized_oracle x gaussian: median b_score_mse 1.058 >= 1",
+    "p=10 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.515 >= 1",
+    "p=10 n=1000 residualized_oracle x external: median b_score_mse 1.388 >= 1",
+    "p=10 n=1000 residualized_oracle x gaussian: median b_score_mse 1.043 >= 1",
+    "p=20 n=1000 residualized x oracle_marginal: median b_score_mse 1.027 >= 1",
+    "p=20 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.126 >= 1",
+    "p=20 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 2.053 >= 1",
+    "p=20 n=1000 residualized x external: median b_score_mse 1.010 >= 1",
+    "p=20 n=1000 residualized_projected x external: median b_score_mse 1.100 >= 1",
+    "p=20 n=1000 residualized_oracle x external: median b_score_mse 1.716 >= 1",
+    "p=20 n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1",
+    "p=20 n=1000 residualized_oracle x gaussian: median b_score_mse 1.041 >= 1",
+    "p=30 n=1000 residualized x oracle_marginal: median b_score_mse 1.125 >= 1",
+    "p=30 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.193 >= 1",
+    "p=30 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 2.017 >= 1",
+    "p=30 n=1000 residualized x external: median b_score_mse 1.066 >= 1",
+    "p=30 n=1000 residualized_projected x external: median b_score_mse 1.127 >= 1",
+    "p=30 n=1000 residualized_oracle x external: median b_score_mse 1.542 >= 1",
+    "p=30 n=1000 residualized x gaussian: median b_score_mse 1.005 >= 1",
+    "p=30 n=1000 residualized_projected x gaussian: median b_score_mse 1.010 >= 1",
+    "p=30 n=1000 residualized_oracle x gaussian: median b_score_mse 1.040 >= 1",
+    "p=50 n=1000 residualized x oracle_marginal: median b_score_mse 1.217 >= 1",
+    "p=50 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.232 >= 1",
+    "p=50 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.287 >= 1",
+    "p=50 n=1000 residualized x external: median b_score_mse 1.078 >= 1",
+    "p=50 n=1000 residualized_projected x external: median b_score_mse 1.084 >= 1",
+    "p=50 n=1000 residualized_oracle x external: median b_score_mse 1.108 >= 1",
+    "p=50 n=1000 residualized x gaussian: median b_score_mse 1.004 >= 1",
+    "p=50 n=1000 residualized_projected x gaussian: median b_score_mse 1.004 >= 1",
+    "p=50 n=1000 residualized_oracle x gaussian: median b_score_mse 1.006 >= 1",
+    "p=100 n=1000 residualized x oracle_marginal: median b_score_mse 1.405 >= 1",
+    "p=100 n=1000 residualized_projected x oracle_marginal: median b_score_mse 1.397 >= 1",
+    "p=100 n=1000 residualized_oracle x oracle_marginal: median b_score_mse 1.427 >= 1",
+    "p=100 n=1000 residualized x external: median b_score_mse 1.045 >= 1",
+    "p=100 n=1000 residualized_projected x external: median b_score_mse 1.044 >= 1",
+    "p=100 n=1000 residualized_oracle x external: median b_score_mse 1.048 >= 1",
+    "p=100 n=1000 residualized x gaussian: median b_score_mse 1.003 >= 1",
+    "p=100 n=1000 residualized_projected x gaussian: median b_score_mse 1.003 >= 1",
+    "p=100 n=1000 residualized_oracle x gaussian: median b_score_mse 1.004 >= 1"
+   ],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 96,
+   "n_rep_rows": 3120,
+   "n_summary_rows": 156
+  },
+  "sasaki_vs_original": {
+   "b_hat_gate_warnings": [],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 54,
+   "n_rep_rows": 2400,
+   "n_summary_rows": 120
+  },
+  "training_ablation": {
+   "b_hat_gate_warnings": [],
+   "comparisons_without_rows": [],
+   "n_ablation_summary_rows": 273,
+   "n_paired_rows": 12,
+   "n_rep_rows": 2340,
+   "n_summary_rows": 468
+  },
+  "yao_vs_original": {
+   "b_hat_gate_warnings": [],
+   "comparisons_without_rows": [],
+   "n_paired_rows": 48,
+   "n_rep_rows": 1800,
+   "n_summary_rows": 90
+  }
+ },
+ "fast": false,
+ "files_written": [
+  "master_results.csv",
+  "master_membership.csv",
+  "master_settings.json",
+  "master_histories.jsonl",
+  "main_summary.csv",
+  "main_paired.csv",
+  "baptista_vs_original_summary.csv",
+  "baptista_vs_original_paired.csv",
+  "residualization_summary.csv",
+  "residualization_paired.csv",
+  "sasaki_vs_original_summary.csv",
+  "sasaki_vs_original_paired.csv",
+  "yao_vs_original_summary.csv",
+  "yao_vs_original_paired.csv",
+  "dmave_vs_original_summary.csv",
+  "dmave_vs_original_paired.csv",
+  "training_ablation_labels_summary.csv",
+  "training_ablation_paired.csv",
+  "training_ablation_summary.csv",
+  "master.json"
+ ],
+ "fit_git_revisions": [
+  "8b99d1f12900b65172862d46676204d16079175e+dirty",
+  "d62432cd63e807bca2b2ab68ffad088e5ff34e3d+dirty"
+ ],
+ "n_derived_matrix_rows": 1380,
+ "n_label_fits": 12570,
+ "n_master_rows": 7500,
+ "n_unique_fits": 6120,
+ "n_unique_settings": 432,
+ "partial": false,
+ "suite": "configs/ams/paper/suite.yaml",
+ "summarizer_git": {
+  "commit": "d62432cd63e807bca2b2ab68ffad088e5ff34e3d",
+  "dirty": true
+ },
+ "total_fit_runtime_sec": 76638.0,
+ "written": "2026-12-14T21:39:43+00:00"
+}

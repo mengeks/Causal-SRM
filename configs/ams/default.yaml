@@ -48,9 +48,21 @@ grid:
   sample_sizes: [1000]   # total n (controls n0 ~ 0.7 n); fixed order, outermost
   seed_start: 1          # replicate ids seed_start .. seed_start + n_reps - 1
   n_reps: 20             # completeness target (alternatively 'seeds: [..]')
-  references: [oracle_marginal, external, gaussian]
-  methods: [oracle, baptista, original_ism, original_bce, residualized, sasaki_nn,
-            ref_sasaki_nn, sasaki_rbf, yao_cim, dmave, opg_nn, direct_gaussian]
+  references: [oracle_control, oracle_marginal, external, gaussian]
+  methods: [oracle, baptista, original_ism, residualized, residualized_projected,
+            residualized_oracle, sasaki_nn, ref_sasaki_nn, sasaki_rbf, yao_cim, dmave]
+  # entries are labels: a method name or a variant (method_variants / variant_grid below).
+  # Paused in round 2 (code and settings kept, in no grid): original_bce, opg_nn,
+  # direct_gaussian.
+  # dgp: {p: [..]}       # optional DGP sweep axis: Cartesian product of any dgp parameter
+                         #   except n, nested inside sample size (paper/main.yaml sweeps p)
+
+# ── Method variants (optional; labels of grid.methods) ─────────────────────
+# method_variants: {<label>: {method: <base>, settings: {<overrides>}}}
+# variant_grid: {<base>: {<dotted.key>: [values], ...}} generates the labels
+#   <base>[<k1>=<v1>,<k2>=<v2>,...] (k = last key component) and appends them to the grid.
+# The fit hash uses the base method and the resolved settings, never the label: a variant
+# whose settings equal the default shares the plain method's fit.
 
 # ── References rho (models/reference.py; labels used in grid.references) ────
 references:
@@ -85,12 +97,19 @@ _w_net: &w_net           # ScoreRatioNet + ism.train_ism; ams_estimators.W_NET
   trace: exact_qr        # exact_qr | hutchinson
   n_hutch: 4
   split_offset: 888      # validation split default_rng(seed + 888)
-  init: save             # random | sir | save (warm start of W_v; save = SAVE of V0 on Y0.
-                         #   Chosen against oracle score MSE: from 'random' the W net learned
-                         #   no direction for p >= 20 at n = 1000)
+  init: save             # random | sir | save | dmave | oracle (warm start of W_v; save =
+                         #   SAVE of V0 on Y0, chosen against oracle score MSE: from 'random'
+                         #   the W net learned no direction for p >= 20 at n = 1000; dmave =
+                         #   top-rank dMAVE directions of (V0, Y0), padded with seeded random
+                         #   columns; oracle = orth[alpha, beta] (alpha at rank 1) from the
+                         #   DGP truth: training ablation only, never a default)
   n_slices: 3            # SIR/SAVE slices for init
   val_probes: resample   # hutchinson validation probes: resample (ism.train_ism) | fixed
   n_val_probes: 16       # number of fixed validation probes
+  epoch_scale: 1         # multiplies max_epochs and patience (rounded; patience >= 1)
+  projection: trainable  # trainable | fixed_oracle (W_v frozen at the oracle init, not in
+                         #   trainable_variables; resolve() then sets init: oracle, so every
+                         #   init resolves to the same fixed_oracle fit)
 # Ranks: W rank 2 and b rank 1 are the true structural dimensions under rho = p_V
 # (W spans (alpha, beta), b spans beta). Under gaussian / external b = s - r is (nearly)
 # full rank and a rank-1 b net removes only one direction of it: a fixed capacity choice
@@ -144,6 +163,19 @@ methods:
             max_iter: 1000, early_stopping: true, validation_fraction: 0.2,
             n_iter_no_change: 20}
       kernel_ridge: {kernel: rbf, alpha: 1.0, gamma: null}   # gamma null -> 1 / p
+  residualized_projected:          # low-dimensional approximation (not an equivalence):
+    w_net: *w_net                  #   Q = orth(W_v), C = W_hat Q regressed on Z = V Q
+    regression:                    #   (K-fold cross-fitted), m_W = m_C(VQ) Q', d = W - m_W
+      n_folds: 5
+      learner: mlp                 # mlp | kernel_ridge
+      project: true                # must be true (the method is the projected regression)
+      mlp: {hidden: [32, 32], activation: tanh, alpha: 1.0e-2, learning_rate_init: 1.0e-3,
+            max_iter: 1000, early_stopping: true, validation_fraction: 0.2,
+            n_iter_no_change: 20}
+      kernel_ridge: {kernel: rbf, alpha: 1.0, gamma: null}
+  residualized_oracle:             # diagnostic: m_W(v) = E[W_hat(v, Y) | V = v, A = 0] with
+    w_net: *w_net                  #   the true Y | V ~ N(m(v), noise^2) (DGP truth), by
+    n_nodes: 32                    #   Gauss-Hermite quadrature with n_nodes evaluations
   sasaki_nn:                       # s by ISM (ref = 0), then d by ISM with ref = s_hat
     s_net: *s_net
     w_net: *w_net
@@ -187,7 +219,8 @@ evaluation:
 
 # ── Summary (scripts/summarize/summarize_ams.py) ────────────────────────────
 summary:
-  comparisons: []          # paired per-seed comparisons [{a: method, b: method}]
+  comparisons: []          # paired per-seed comparisons [{a: label, b: label}] (a label may
+                           #   be 'original_ism:matrix', the matrix-subtraction readout)
 
 # ── Execution (not hashed) ──────────────────────────────────────────────────
 runtime:

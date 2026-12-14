@@ -1,0 +1,16 @@
+# Round-2 suite (refs/notes/ams_round2_brief.md): the experiments run as ONE deduplicated
+# set of fits (scripts/run/run_ams.py --suite: each (fit_hash, seed) once, whatever the
+# number of configs and labels mapping to it) and are reported from one master CSV
+# (scripts/summarize/build_master.py --suite: <tables_root>/round2/master_results.csv plus
+# <experiment>_summary.csv / _paired.csv per config).
+#
+#   bash experiments/run_ams_round2.sh            # full run + master
+#   bash experiments/run_ams_round2.sh --fast     # toy size (configs/ams/fast.yaml)
+configs:
+  - main.yaml                    # everything (methods x references x p)
+  - baptista_vs_original.yaml    # PL1 reference misspecification (gamma = 3: own cohorts)
+  - residualization.yaml         # PL2 score matching vs regression residualization
+  - sasaki_vs_original.yaml      # PL3 reference-based vs marginal-score learning
+  - yao_vs_original.yaml         # PL4 pointwise vs matrix subtraction
+  - dmave_vs_original.yaml       # PL5 score matching vs local density regression
+  - training_ablation.yaml       # T   why the W net fails at high p

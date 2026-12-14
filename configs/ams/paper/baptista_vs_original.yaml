@@ -1,34 +1,31 @@
-# Baptista et al. (one score-ratio net, H = Pn[W W'], W = t - r) vs the original method
-# (two nets, H = Pn[(W - b)(W - b)'], b = s - r) and the residualized variant.
+# Punchline 1, robustness to reference misspecification: Baptista et al. (one score-ratio
+# net, H = Pn[W W'], W = t - r) vs the original method (H = Pn[(W - b)(W - b)'],
+# b = s - r) and the residualized variant, for every reference and p.
 # Baptista's population matrix E0[W W'] = E0[b b'] + E0[d d'] (E0[b d'] = 0 on controls)
-# depends on the reference: it also captures the marginal departure b of p(v | A=0) from
-# rho (b spans the treatment direction beta for rho = p_V; it is ~full rank for gaussian /
-# external); ours removes it. For rho = p(v | A=0) (oracle_control) b = 0 and the two
-# coincide in population (W = d). Both share the W net by construction (same settings,
-# seed offset, initial weights and validation split), so paired differences come only
-# from the b subtraction.
+# depends on the reference: it also captures the departure b of p(v | A=0) from rho (b
+# spans beta for rho = p_V; ~full rank for gaussian / external); ours removes it. For
+# rho = p(v | A=0) (oracle_control) b = 0 and the two coincide in population (W = d).
+# All three share the W net (same settings, seed offset, initial weights and validation
+# split), so paired differences come only from what is subtracted.
 #
-# DGP: unlike main.yaml this sub-experiment uses gamma = 3 (stronger treatment selection,
-# so b competes with d) and p = 20 (where the ISM nets can be trained at n = 1000-2000).
-# Population check (200k draws, oracle scores, controls only): with main's gamma = 1,
-# noise = 1 the top eigenvector of Baptista's E0[W W'] is alpha up to cos2 0.995 for every
-# reference and every p in {10, 20, 100}, so the two methods coincide on alpha_cos2 and on
-# the ATT of the learned index (report this in the paper); with gamma = 3 it drops to
-# cos2 0.917-0.921 (normalised matrix error ||H/tr H - H0/tr H0||_F 0.40 for oracle_marginal,
-# 0.72 for gaussian; 0 for the original method). noise = 2 shrinks d further (population
-# cos2 0.71-0.79) but then neither net learns d at n <= 2000 (pilot runs). At p = 100 no
-# W-net setting tried learned the outcome direction at n <= 2000 (main.yaml caveat).
-# Metrics that respond to b even when the top eigenvector does not: h_norm_err (paired
-# column h_norm_err_diff_median), beta_cos2_top2 and score_mse of d_hat (oracle d).
-# A different DGP means a different data_hash: fits are NOT shared with main.yaml.
+# DGP: gamma = 3 (stronger treatment selection, so b competes with d). With main's
+# gamma = 1 the top eigenvector of E0[W W'] is alpha up to cos2 0.995 for every reference
+# and p in {10, 20, 100} (200k-draw population check), so the methods coincide; with
+# gamma = 3 it drops to 0.917-0.921 (normalised matrix error 0.40 for oracle_marginal,
+# 0.72 for gaussian; 0 for the original method). Metrics that respond to b even when the
+# top eigenvector does not: h_norm_err (h_norm_err_diff_mean / _mcse), beta_cos2_top2 and
+# score_mse. A different DGP means a different data_hash: no fits are shared with main.
 #
 #   bash experiments/run_ams_baptista_vs_original.sh
 base: main.yaml
 experiment: baptista_vs_original
 dgp:
-  p: 20
   gamma: 3.0
 grid:
+  dgp:
+    p: [5, 10, 20, 30, 50, 100]
+  seed_start: 1
+  n_reps: 20
   references: [oracle_control, oracle_marginal, external, gaussian]
   methods: [oracle, baptista, original_ism, residualized]
 summary:

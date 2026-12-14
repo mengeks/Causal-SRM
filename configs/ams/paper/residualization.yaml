@@ -1,16 +1,19 @@
-# Residualization: original_ism (b by a second ISM net) vs residualized (b replaced by a
-# cross-fitted regression of W on V) vs original_bce (b from the workshop BCE propensity
-# net, valid for rho = p_V only, so not run for gaussian) across references.
-# Pointwise vs matrix subtraction is the free H_matrix readout of original_ism
-# (column h_matrix_alpha_cos2_median in the summary). Fits are shared with main.yaml.
+# Punchline 2, score matching vs regression residualization: b_hat from a second ISM net
+# (original_ism) vs m_W(V) = E[W_hat | V] by a cross-fitted regression of W_hat on V
+# (residualized: p-dimensional input), on the low-dimensional input V Q, Q = orth(W_v)
+# (residualized_projected: an approximation, not an equivalence) and by quadrature under
+# the true Y | V (residualized_oracle: diagnostic, uses the DGP truth). All four share
+# the W net, so the differences come from the subtracted field only.
+# Same DGP and settings as main.yaml, so its fits are reused.
 #
 #   bash experiments/run_ams_residualization.sh
 base: main.yaml
 experiment: residualization
 grid:
-  references: [oracle_marginal, external, gaussian]
-  methods: [oracle, original_ism, residualized, original_bce]
+  methods: [oracle, original_ism, residualized, residualized_projected, residualized_oracle]
 summary:
   comparisons:
     - {a: residualized, b: original_ism}
-    - {a: original_bce, b: original_ism}
+    - {a: residualized_projected, b: original_ism}
+    - {a: residualized_oracle, b: original_ism}
+    - {a: residualized_projected, b: residualized}

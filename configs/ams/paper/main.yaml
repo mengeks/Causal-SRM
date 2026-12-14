@@ -1,31 +1,37 @@
-# Main AMS experiment: every method x reference {oracle_marginal, external, gaussian}
-# x n in {1000, 2000}, replicates 1..20, p = 30 (all other settings: ../default.yaml).
-# Reference-free methods (oracle, sasaki_nn, sasaki_rbf, yao_cim, dmave, opg_nn,
-# direct_gaussian) are fitted once per cohort; original_bce is skipped for the gaussian
-# reference (valid only for rho = p_V).
+# Main AMS experiment (round 2, refs/notes/ams_round2_brief.md): every active method x
+# reference {oracle_control, oracle_marginal, external, gaussian} x p in {5, 10, 20, 30,
+# 50, 100} (DGP sweep axis grid.dgp.p) at n = 1000, replicates 1..20 (all other settings:
+# ../default.yaml). It is the "everything" experiment: the punchline configs
+# (baptista_vs_original excepted: own DGP) select from it and share its fits; suite.yaml
+# runs them all as one deduplicated set of fits (experiments/run_ams_round2.sh).
 #
-# p = 30 rather than default.yaml's 100: in the tuning of 2026-12-10 (oracle score MSE /
-# fresh-sample ISM) the score-ratio W net recovered alpha at p <= 30, n = 1000 with the
-# SAVE warm start (top-1 cos2 0.92-0.98) but at p = 100, n <= 2000 no setting tried
-# (random / SAVE / oracle warm starts, lr 3e-4..1e-2, patience up to 500, val_frac 0.4,
-# lam_l2 1e-2, hidden [8]..[32, 32]) beat the zero field. How every method degrades with
-# p is the dimension sweep: this file is its p = 30 point, dimension_p50.yaml and
-# dimension_p100.yaml the others (experiments/run_ams_dimension.sh).
+# Reference-free methods (oracle, sasaki_nn, sasaki_rbf, yao_cim, dmave) are fitted once
+# per (n, p) cohort, not per reference. Paused (code kept, in no grid): original_bce,
+# opg_nn, direct_gaussian.
 #
-#   bash experiments/run_ams_main.sh
+# Round-1 pilot (3 seeds, n = 1000, p in {30, 50, 100}; docs/ams_experiment_summary.md):
+# the W score-ratio net either learns (w_score_mse < 1, alpha cos2 0.81-0.97) or stops
+# early and collapses, more often as p grows (1/3 seeds at p = 30, 3/3 at p = 100);
+# read w_score_mse / b_score_mse next to every ISM row. The p in {30, 50, 100} cohorts and
+# the fits of the methods whose version did not change (oracle, sasaki_rbf, yao_cim,
+# dmave, ATT benchmarks) have the same hashes as in round 1 and are reused.
+#
+#   bash experiments/run_ams_main.sh               # this config alone
+#   bash experiments/run_ams_round2.sh             # the whole suite (preferred)
 base: ../default.yaml
 experiment: main
-dgp:
-  p: 30
 grid:
-  sample_sizes: [1000, 2000]
+  sample_sizes: [1000]
+  dgp:
+    p: [5, 10, 20, 30, 50, 100]
   seed_start: 1
   n_reps: 20
-  references: [oracle_marginal, external, gaussian]
-  methods: [oracle, baptista, original_ism, original_bce, residualized, sasaki_nn,
-            ref_sasaki_nn, sasaki_rbf, yao_cim, dmave, opg_nn, direct_gaussian]
+  references: [oracle_control, oracle_marginal, external, gaussian]
+  methods: [oracle, baptista, original_ism, residualized, residualized_projected,
+            residualized_oracle, sasaki_nn, ref_sasaki_nn, sasaki_rbf, yao_cim, dmave]
 summary:
   comparisons:
     - {a: original_ism, b: baptista}
     - {a: residualized, b: original_ism}
     - {a: original_ism, b: ref_sasaki_nn}
+    - {a: original_ism, b: dmave}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Learner isolation: sasaki_rbf, sasaki_nn, ref_sasaki_nn and original_ism (shared stage-2 architecture).
+# PL3: sasaki_rbf, sasaki_nn, ref_sasaki_nn and original_ism (shared stage-2 architecture; fits shared with main).
 # Runs the missing fits (cached fits and cohorts are reused), then validates the full
 # grid and writes outputs/tables/ams/sasaki_vs_original{.csv,_reps.csv,_paired.csv,.json}.
 #

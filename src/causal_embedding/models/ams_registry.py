@@ -42,6 +42,8 @@ METHODS = {
     'original_ism': MethodSpec(_AMS, 'fit_original_ism', True),
     'original_bce': MethodSpec(_AMS, 'fit_original_bce', True),
     'residualized': MethodSpec(_AMS, 'fit_residualized', True),
+    'residualized_projected': MethodSpec(_AMS, 'fit_residualized_projected', True),
+    'residualized_oracle': MethodSpec(_AMS, 'fit_residualized_oracle', True),
     'sasaki_nn': MethodSpec(_AMS, 'fit_sasaki_nn', False),
     'ref_sasaki_nn': MethodSpec(_AMS, 'fit_ref_sasaki_nn', True),
     'sasaki_rbf': MethodSpec('causal_embedding.models.lsgdr', 'fit_sasaki_rbf', False),
@@ -126,14 +128,19 @@ def resolve(name, cfg=None):
     """Complete settings of method ``name``: its module defaults with ``cfg`` merged over.
 
     Unknown top-level keys are rejected, so a typo in a YAML file fails instead of being
-    silently ignored by the estimator.
+    silently ignored by the estimator. If the method's module defines
+    ``normalize_settings(name, settings)`` (``ams_estimators``: validation of the net
+    blocks and projection 'fixed_oracle' -> init 'oracle'), it is applied, so settings
+    that only differ in an irrelevant key resolve (and hash) identically.
     """
     defaults = method_defaults(name)
     unknown = set(cfg or {}) - set(defaults)
     if unknown:
         raise ValueError(f"method {name!r}: unknown settings {sorted(unknown)}; "
                          f"allowed: {sorted(defaults)}")
-    return deep_merge(defaults, cfg or {})
+    out = deep_merge(defaults, cfg or {})
+    norm = getattr(_module(_check(name)), 'normalize_settings', None)
+    return norm(name, out) if callable(norm) else out
 
 
 # ---------------------------------------------------------------------------

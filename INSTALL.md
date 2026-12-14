@@ -141,24 +141,41 @@ Extension points:
 Estimators of H = E0[d d'] (d = grad_v log q(y | v) on the control sample) for the AMS
 journal experiments. Every method has the same interface,
 `fit(V0, Y0, ctx, cfg, seed) -> dict(H=(p, p), d=(n0, p) or None, info=dict)`, where
-`ctx = dict(ref=Reference or None, V_all, A_all, Y_all, k, oracle)`; the directions are the
-top-k eigenvectors of H (`utils.metrics.top_eigvecs`).
+`ctx = dict(ref=Reference or None, V_all, A_all, Y_all, k, oracle, truth)`; the directions
+are the top-k eigenvectors of H (`utils.metrics.top_eigvecs`). `ctx['truth'] = {alpha,
+beta}` (set by the runner) is used only by the W-net `init: oracle` /
+`projection: fixed_oracle` ablation settings and by the `w_/b_init_*`, `*_final_*`
+diagnostics, never by a default method; `residualized_oracle` (diagnostic) uses
+`ctx['oracle']['m']` and `['noise_sd']`.
 
 ```text
 src/causal_embedding/
-├── simulations/ams_dgp.py      # DGP ams_mixture_v1 (non-Gaussian V = QZ, default p = 100), oracle scores
+├── simulations/ams_dgp.py      # DGP ams_mixture_v1 (non-Gaussian V = QZ, default p = 100), oracle
+│                               #   scores, m(v) and noise_sd (make_oracle)
 ├── models/
+│   ├── ism.py                  # (shared) train_ism / train_ism_fixed_val; optional history=
+│   │                           #   list records the per-epoch (train, val) losses
 │   ├── reference.py            # references rho: oracle_marginal, oracle_control, gaussian,
 │   │                           #   external (FastICA + 1-D mixtures, or GMM, fitted on V_ext)
-│   ├── ams_estimators.py       # oracle, baptista, original_ism, original_bce, residualized,
-│   │                           #   sasaki_nn, ref_sasaki_nn, opg_nn, direct_gaussian
+│   ├── ams_estimators.py       # oracle, baptista, original_ism, residualized,
+│   │                           #   residualized_projected, residualized_oracle, sasaki_nn,
+│   │                           #   ref_sasaki_nn; paused (in no round-2 grid): original_bce,
+│   │                           #   opg_nn, direct_gaussian. W-net settings (W_NET) include
+│   │                           #   init random|sir|save|dmave|oracle, epoch_scale and
+│   │                           #   projection trainable|fixed_oracle (normalize_settings)
 │   ├── lsgdr.py                # sasaki_rbf: LSGDR (Sasaki et al. 2015), MATLAB translation
 │   ├── cim.py                  # yao_cim: CIM (Yao et al. 2019), from the paper
 │   ├── dmave.py                # dmave: csMAVE (Xia 2007), CRAN MAVE translation
 │   └── ams_registry.py         # method name -> fit callable, version, uses_reference;
 │                               #   settings resolution over module defaults
-└── utils/ams_config.py         # experiment configs (base chains, fast overrides), job grid,
-                                #   data / fit hashes, output layout, atomic I/O
+└── utils/ams_config.py         # experiment configs (base chains, fast overrides), DGP sweep
+                                #   axis grid.dgp, method variants (method_variants /
+                                #   variant_grid labels), suites, job grid, data / fit hashes,
+                                #   output layout, atomic I/O
+scripts/run/run_ams.py          # runner: one or more configs / --suite, deduplicated by
+                                #   (fit_hash, seed)
+scripts/summarize/summarize_ams.py  # per-config validated tables (MCSEs, paired comparisons)
+scripts/summarize/build_master.py   # suite -> round2/master_results.csv + per-experiment tables
 ```
 
 Minimum working example (Baptista's one-network estimator vs the original two-network
@@ -186,5 +203,9 @@ method name) and `METHOD_VERSION` (or per-method `METHOD_VERSIONS = {name: int}`
 `METHODS['<name>'] = MethodSpec('<module>', 'fit_<name>', uses_reference)` to
 `ams_registry.py` (version and defaults are read from the module), add its documented
 defaults to `configs/ams/default.yaml`, and list it in the experiment config's
-`grid.methods`; the runner then fits only the new method and reuses all other fits. Bump
+`grid.methods`; the runner then fits only the new method and reuses all other fits. A
+setting variant of an existing method needs no code: define it in the config
+(`method_variants` or `variant_grid`, see `configs/ams/default.yaml`); its fit hash uses
+the base method and resolved settings, so a variant equal to the default reuses the
+plain method's fits. Bump
 the method's version whenever its behaviour changes (also through shared defaults).

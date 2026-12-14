@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baptista (one net, H = Pn[W W']) vs the original method (H = Pn[(W - b)(W - b)']) and residualized, for reference in {oracle_control, oracle_marginal, external, gaussian}; DGP p = 20, gamma = 3 (b competes with d; not shared with main).
+# PL1: baptista vs original_ism and residualized for reference in {oracle_control, oracle_marginal, external, gaussian} x p in {5, ..., 100}; DGP gamma = 3 (b competes with d; not shared with main).
 # Runs the missing fits (cached fits and cohorts are reused), then validates the full
 # grid and writes outputs/tables/ams/baptista_vs_original{.csv,_reps.csv,_paired.csv,.json}.
 #

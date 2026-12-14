@@ -52,8 +52,30 @@ random initialisation the b net stayed at b_hat ~ 0 (selected epoch 1-36, relati
 reaches relative MSE 0.35-0.39 at p = 10 and the W net alpha cos2 0.92-0.98 for p <= 30
 (n = 1000). At p = 100, n in {1000, 2000} no setting tried made the W net beat the zero
 field on fresh data (see info['w_score_mse'], recorded for every fit as an audit gate).
+
+Round 2 (``refs/notes/ams_round2_brief.md`` section 1):
+
+- W_NET gains ``epoch_scale`` (max_epochs and patience both scaled), ``init`` 'dmave'
+  (warm start from ``models.dmave.dmave`` on (V0, Y0)) and 'oracle' (orth[alpha, beta]
+  from ``ctx['truth']``), and ``projection`` 'trainable' | 'fixed_oracle' (W_v set to the
+  oracle init and excluded from ``net.trainable_variables``). ``resolve`` normalises
+  projection 'fixed_oracle' to init 'oracle', so variants that differ only in a
+  (then irrelevant) init resolve to identical settings and fit hashes. These keys apply
+  to every net built from W_NET (W, b, Sasaki stage-1 nets); for the b net the oracle
+  columns are [beta, alpha] (b spans beta under rho = p_V).
+- Diagnostics for every net trained by ``_fit_W`` / ``_fit_b`` (prefix w_ / b_):
+  init / final alpha and beta cos2 of span(W_v) (only when ``ctx['truth']`` is given)
+  and per-epoch ``history_train`` / ``history_val`` lists (every ISM net, including the
+  Sasaki stage-1 net, prefix s_).
+- New methods ``residualized_projected`` (low-dimensional cross-fitted regression of
+  C = W_hat Q on Z = V Q) and ``residualized_oracle`` (E[W_hat(v, Y) | V = v] by
+  Gauss-Hermite quadrature under the true Y | V, A=0; diagnostic only).
+
+``ctx['truth']`` = dict(alpha, beta) (true directions) is used only by init 'oracle',
+projection 'fixed_oracle' and the cos2 diagnostics, never by a default method.
 """
 
+import numbers
 import os
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '3')
 os.environ.setdefault('TF_USE_LEGACY_KERAS', '1')
@@ -70,7 +92,7 @@ from causal_embedding.models.propensity import (PropensityNet, train_propensity,
                                                 treatment_scores)
 from causal_embedding.models.score_ratio_reduction import ScoreRatioNet
 from causal_embedding.utils.config import deep_merge
-from causal_embedding.utils.metrics import score_mse, second_moment
+from causal_embedding.utils.metrics import score_mse, second_moment, subspace_cos2
 from causal_embedding.utils.provenance import set_seed
 
 #: Per-method implementation versions (part of each fit hash). Bump the entry of every
@@ -79,14 +101,18 @@ from causal_embedding.utils.provenance import set_seed
 #: S_NET: sasaki_nn; REGRESSION: opg_nn, direct_gaussian; PROPENSITY: original_bce).
 #: v2: SAVE warm starts (W, b), Gaussian-baseline + fixed-probe-validation Sasaki stage 1,
 #: oracle score-MSE diagnostics in info.
+#: v3 (round 2): W_NET keys epoch_scale / projection, init dmave / oracle, init / final
+#: cos2 diagnostics and per-epoch histories in info.
 METHOD_VERSIONS = {
     'oracle': 1,
-    'baptista': 2,
-    'original_ism': 2,
-    'original_bce': 2,
-    'residualized': 2,
-    'sasaki_nn': 2,
-    'ref_sasaki_nn': 2,
+    'baptista': 3,
+    'original_ism': 3,
+    'original_bce': 3,
+    'residualized': 3,
+    'residualized_projected': 1,
+    'residualized_oracle': 1,
+    'sasaki_nn': 3,
+    'ref_sasaki_nn': 3,
     'opg_nn': 1,
     'direct_gaussian': 1,
 }
@@ -104,13 +130,18 @@ W_NET = dict(
     lam1=0.0, lam2=1.0e-2, lam_l2=1.0e-3,
     lr=3.0e-3, max_epochs=600, patience=40, val_frac=0.2, clip_norm=1.0,
     stiefel=True, trace='exact_qr', n_hutch=4, split_offset=888,
-    init='save',         # random | sir | save   (warm start of W_v from SAVE of V0 on Y0;
-                         #   'random' left the W net direction-less for p >= 20)
+    init='save',         # random | sir | save | dmave | oracle (warm start of W_v; default
+                         #   SAVE of V0 on Y0: 'random' left the W net direction-less for
+                         #   p >= 20; 'dmave': top-rank dMAVE directions of (V0, Y0);
+                         #   'oracle': orth[alpha, beta] from ctx['truth'], diagnostic only)
     n_slices=3,          # SIR/SAVE slices of Y for init
     val_probes='resample',   # validation trace probes for trace='hutchinson': 'resample'
                              #   (ism.train_ism: fresh probes every epoch) | 'fixed' (drawn
                              #   once: a deterministic early-stopping criterion)
     n_val_probes=16,         # number of fixed validation probes
+    epoch_scale=1,       # max_epochs and patience are both multiplied by this (rounded)
+    projection='trainable',  # trainable | fixed_oracle (W_v = oracle init, not trained;
+                             #   resolve() then sets init = 'oracle'; diagnostic only)
 )
 #: b net (obs = zeros column): b = s - r spans beta for rho = p_V. lam2 = 0 since
 #: W_obs multiplies a zero observation. SIR/SAVE init uses (V_all, A_all); 'save' is the
@@ -144,6 +175,9 @@ RESIDUAL = dict(
              n_iter_no_change=20),
     kernel_ridge=dict(kernel='rbf', alpha=1.0, gamma=None),   # gamma None -> 1 / p
 )
+#: residualized_projected: same keys as RESIDUAL, smaller MLP (input V Q has r' columns).
+#: 'project' must stay True (the method always regresses the r' coordinates).
+RESIDUAL_PROJECTED = deep_merge(RESIDUAL, dict(mlp=dict(hidden=[32, 32])))
 #: TF MLP for m(v) = E[Y | V = v] among controls (opg_nn, direct_gaussian).
 REGRESSION = dict(hidden=[64, 64], activation='tanh', l2=1.0e-4, lr=1.0e-3,
                   max_epochs=500, patience=30, val_frac=0.2, batch_size=64,
@@ -158,6 +192,9 @@ DEFAULTS = {
                      # a name matches if it equals or starts with an entry
                      'valid_references': ['oracle_marginal', 'external']},
     'residualized': {'w_net': W_NET, 'regression': RESIDUAL},
+    'residualized_projected': {'w_net': W_NET, 'regression': RESIDUAL_PROJECTED},
+    'residualized_oracle': {'w_net': W_NET,
+                            'n_nodes': 32},   # Gauss-Hermite nodes for E[W_hat | V]
     'sasaki_nn': {'s_net': S_NET, 'w_net': W_NET},
     'ref_sasaki_nn': {'b_net': B_NET, 'w_net': W_NET},
     'opg_nn': {'regression': REGRESSION},
@@ -166,14 +203,56 @@ DEFAULTS = {
 
 #: Methods whose fit depends on ctx['ref'] (fit_hash covers the reference only for these).
 NEEDS_REFERENCE = {'baptista', 'original_ism', 'original_bce', 'residualized',
-                   'ref_sasaki_nn'}
+                   'residualized_projected', 'residualized_oracle', 'ref_sasaki_nn'}
 
 SEED_OFFSET = dict(w=0, b=101, s=202, prop=303, reg=404, resid=505)
 
 
+#: ScoreRatioNet settings blocks that W_NET-style keys (init, projection, epoch_scale) apply to.
+NET_BLOCKS = ('w_net', 'b_net', 's_net')
+INIT_KINDS = ('random', 'sir', 'save', 'dmave', 'oracle')
+PROJECTIONS = ('trainable', 'fixed_oracle')
+
+
+def normalize_settings(name, settings):
+    """Validate and normalise resolved settings (called by ``resolve`` and
+    ``ams_registry.resolve``, so the fit hash covers the normalised settings).
+
+    For every net block (``NET_BLOCKS``): ``projection`` must be in ``PROJECTIONS``,
+    ``init`` in ``INIT_KINDS`` (None is rewritten to 'random'), ``epoch_scale`` a positive
+    number (whole numbers stored as int, so 1.0 and 1 hash alike);
+    ``projection == 'fixed_oracle'`` sets ``init = 'oracle'`` (W_v is the oracle init and
+    never trained, so any other init is irrelevant). Returns a new dict.
+    """
+    out = deep_merge(settings, {})
+    for key in NET_BLOCKS:
+        net = out.get(key)
+        if not isinstance(net, dict):
+            continue
+        proj = net.get('projection', 'trainable')
+        if proj not in PROJECTIONS:
+            raise ValueError(f"method {name!r}: {key}.projection {proj!r} not in {PROJECTIONS}")
+        if proj == 'fixed_oracle':
+            net['init'] = 'oracle'
+        if 'init' in net and net['init'] is None:
+            net['init'] = 'random'       # same computation (initial_W_v), one spelling
+        if net.get('init') is not None and net.get('init') not in INIT_KINDS:
+            raise ValueError(f"method {name!r}: {key}.init {net.get('init')!r} not in "
+                             f"{INIT_KINDS}")
+        sc = net.get('epoch_scale', 1)
+        if isinstance(sc, bool) or not isinstance(sc, numbers.Real) or not sc > 0:
+            raise ValueError(f"method {name!r}: {key}.epoch_scale must be a positive "
+                             f"number, got {sc!r}")
+        if 'epoch_scale' in net:
+            # canonical spelling: whole numbers as int (1.0 -> 1), other reals as float, so
+            # equal training budgets give equal settings and fit hashes
+            net['epoch_scale'] = int(sc) if float(sc).is_integer() else float(sc)
+    return out
+
+
 def resolve(name, cfg=None):
-    """DEFAULTS[name] with ``cfg`` merged over it."""
-    return deep_merge(DEFAULTS[name], cfg or {})
+    """DEFAULTS[name] with ``cfg`` merged over it, then ``normalize_settings``."""
+    return normalize_settings(name, deep_merge(DEFAULTS[name], cfg or {}))
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +263,13 @@ class ScoreField(NamedTuple):
     scores: np.ndarray                   # (n, p) field at the training points
     predict: Callable[..., np.ndarray]   # predict(V, obs) -> (n, p)
     net: Any                             # trained ScoreRatioNet
-    info: dict                           # selected_epoch, val_ism, epochs_run
+    info: dict                           # selected_epoch, val_ism, epochs_run, histories
+    W_init: Any = None                   # (p, r') W_v used at epoch 0 (random init included)
+
+
+def _sig6(x):
+    """Round to 6 significant digits (history lists)."""
+    return float(f'{float(x):.6g}')
 
 
 def fit_score_field(V, obs, ref_np, net_cfg, seed, init=None):
@@ -194,6 +279,14 @@ def fit_score_field(V, obs, ref_np, net_cfg, seed, init=None):
     per-sample reference score (zeros for 'ref = 0'; None is train_ism's N(0, I));
     net_cfg: a W_NET-style dict; init: optional (p, r') initial W_v (None keeps the
     constructor's orthogonal init, seeded). The minimiser is grad log(p(v | obs) / rho).
+
+    ``net_cfg['epoch_scale']`` multiplies max_epochs and patience (rounded).
+    ``net_cfg['projection'] == 'fixed_oracle'`` replaces W_v by a NON-trainable variable
+    holding ``init`` (required, orthonormal) before the first call, so it is not in
+    ``net.trainable_variables``: Adam never updates it, and the Stiefel projection is
+    switched off (it would only flip column signs of an orthonormal W_v).
+    ``ScoreRatioNet`` itself is unchanged. The returned info has per-epoch
+    ``history_train`` (training objective) and ``history_val`` (validation ISM) lists.
     """
     set_seed(seed)
     V = np.asarray(V, dtype=np.float32)
@@ -204,16 +297,32 @@ def fit_score_field(V, obs, ref_np, net_cfg, seed, init=None):
             raise ValueError(f"ref_np has shape {ref_np.shape}, expected {V.shape}")
     p = V.shape[1]
     rank = net_cfg['rank'] or p
+    projection = net_cfg.get('projection', 'trainable')
+    if projection not in PROJECTIONS:
+        raise ValueError(f"unknown projection {projection!r} {PROJECTIONS}")
+    frozen = projection == 'fixed_oracle'
     net = ScoreRatioNet(p, obs.shape[1], r_prime=rank, s_prime=net_cfg['s_prime'],
                         hidden_units=tuple(net_cfg['hidden']))
-    if init is not None:
+    if frozen:
+        if init is None:
+            raise ValueError("projection 'fixed_oracle' needs an initial W_v (init 'oracle')")
+        init = np.asarray(init, dtype=np.float32)
+        if init.shape != (p, rank):
+            raise ValueError(f"fixed W_v has shape {init.shape}, expected {(p, rank)}")
+        net.W_v = tf.Variable(init, trainable=False, name='W_v')
+    elif init is not None:
         net.W_v.assign(np.asarray(init, dtype=np.float32), read_value=False)
-    kw = dict(val_frac=net_cfg['val_frac'], max_epochs=net_cfg['max_epochs'],
+    W_init = net.W_v.numpy().copy()
+    scale = net_cfg.get('epoch_scale', 1)
+    max_epochs = int(round(net_cfg['max_epochs'] * scale))
+    patience = max(1, int(round(net_cfg['patience'] * scale)))
+    history = []
+    kw = dict(val_frac=net_cfg['val_frac'], max_epochs=max_epochs,
               lr=net_cfg['lr'], lam1=net_cfg['lam1'], lam2=net_cfg['lam2'],
-              lam_l2=net_cfg['lam_l2'], patience=net_cfg['patience'],
-              clip_norm=net_cfg['clip_norm'], stiefel=net_cfg['stiefel'],
+              lam_l2=net_cfg['lam_l2'], patience=patience,
+              clip_norm=net_cfg['clip_norm'], stiefel=net_cfg['stiefel'] and not frozen,
               trace=net_cfg['trace'], n_hutch=net_cfg['n_hutch'], seed=seed,
-              split_offset=net_cfg['split_offset'], ref_np=ref_np)
+              split_offset=net_cfg['split_offset'], ref_np=ref_np, history=history)
     val_probes = net_cfg.get('val_probes', 'resample')
     if val_probes == 'fixed' and net_cfg['trace'] == 'hutchinson':
         ep, val, ran = train_ism_fixed_val(net, V, obs, n_val_probes=net_cfg['n_val_probes'],
@@ -224,14 +333,16 @@ def fit_score_field(V, obs, ref_np, net_cfg, seed, init=None):
         raise ValueError(f"unknown val_probes {val_probes!r} (resample | fixed)")
     predict = lambda V_, O_: score_vectors(net, np.asarray(V_, dtype=np.float32),
                                            np.asarray(O_, dtype=np.float32).reshape(len(V_), -1))
-    info = dict(selected_epoch=int(ep), val_ism=float(val), epochs_run=int(ran))
-    return ScoreField(predict(V, obs), predict, net, info)
+    info = dict(selected_epoch=int(ep), val_ism=float(val), epochs_run=int(ran),
+                history_train=[_sig6(h[0]) for h in history],
+                history_val=[_sig6(h[1]) for h in history])
+    return ScoreField(predict(V, obs), predict, net, info, W_init)
 
 
 def train_ism_fixed_val(net, V_np, obs_np, *, val_frac, max_epochs, lr, lam1, lam2, lam_l2,
                         patience, clip_norm, stiefel=True, trace='hutchinson', n_hutch=4,
                         seed=0, split_offset=888, min_delta=1e-5, ref_np=None,
-                        n_val_probes=16):
+                        n_val_probes=16, history=None):
     """``ism.train_ism`` with a deterministic validation criterion for trace='hutchinson'.
 
     Identical to ``ism.train_ism`` (same split, ``ism.ism_step`` updates, Stiefel
@@ -239,6 +350,8 @@ def train_ism_fixed_val(net, V_np, obs_np, *, val_frac, max_epochs, lr, lam1, la
     uses ``n_val_probes`` Gaussian probes drawn ONCE (numpy default_rng(seed +
     split_offset + 1)) instead of fresh probes every epoch, so epochs are compared on the
     same criterion. ``ism.py`` is not modified (workshop reproducibility).
+    ``history``: optional list, ``(train_loss, val_loss)`` appended every epoch (as in
+    ``ism.train_ism``; recording does not change the result).
     Returns (selected_epoch, best_val_ism, epochs_run).
     """
     from causal_embedding.models.ism import _probe_trace, ism_step, stiefel_project
@@ -272,11 +385,13 @@ def train_ism_fixed_val(net, V_np, obs_np, *, val_frac, max_epochs, lr, lam1, la
     best_weights = [v.numpy().copy() for v in net.trainable_variables]
     patience_count, selected_epoch, epoch = 0, 0, 0
     for epoch in range(1, max_epochs + 1):
-        ism_step(net, opt, V_tr, O_tr, trace=trace, n_hutch=n_hutch, lam1=lam1, lam2=lam2,
-                 lam_l2=lam_l2, clip_norm=clip_norm, ref_tf=R_tr)
+        tr_loss = ism_step(net, opt, V_tr, O_tr, trace=trace, n_hutch=n_hutch, lam1=lam1,
+                           lam2=lam2, lam_l2=lam_l2, clip_norm=clip_norm, ref_tf=R_tr)
         if stiefel:
             stiefel_project(net)
         val = val_loss()
+        if history is not None:
+            history.append((tr_loss, val))
         if val < best_val - min_delta:
             best_val, selected_epoch, patience_count = val, epoch, 0
             best_weights = [v.numpy().copy() for v in net.trainable_variables]
@@ -301,21 +416,33 @@ def gaussian_baseline_score(V):
     return fn, {'lw_shrinkage': float(lw.shrinkage_)}
 
 
-def initial_W_v(kind, rank, X, response, n_slices, n_dirs, seed):
-    """Warm start of W_v: None for 'random', else orth[SIR/SAVE directions, random].
+def initial_W_v(kind, rank, X, response, n_slices, n_dirs, seed, oracle_cols=None):
+    """Warm start of W_v: None for 'random', else orth[directions, random].
 
-    ``baselines.sir_directions`` / ``save_directions`` work on standardised X; their
-    directions are mapped back to X's coordinates (a / sd) before orthonormalising.
-    Extra columns are Gaussian (``pipeline._orth_init``, rng seed + 5555).
+    'sir' / 'save': ``baselines.sir_directions`` / ``save_directions`` work on
+    standardised X; their directions are mapped back to X's coordinates (a / sd) before
+    orthonormalising. 'dmave': the top-``rank`` directions of ``models.dmave.dmave`` on
+    (X, response) (default dmave settings; already in X's coordinates); if it returns
+    fewer, the rest are random. 'oracle': ``oracle_cols`` (list of (p,) true directions,
+    in order; truncated to ``rank``). Extra columns are Gaussian (``pipeline._orth_init``,
+    rng seed + 5555).
     """
     if kind in (None, 'random'):
         return None
-    fns = {'sir': sir_directions, 'save': save_directions}
-    if kind not in fns:
-        raise ValueError(f"unknown init {kind!r} (random | sir | save)")
     X = np.asarray(X, dtype=np.float64)
     p = X.shape[1]
     rank = rank or p
+    if kind == 'oracle':
+        if not oracle_cols:
+            raise ValueError("init 'oracle' needs the true directions (ctx['truth'])")
+        return _orth_init(list(oracle_cols), rank, p, seed)
+    if kind == 'dmave':
+        from causal_embedding.models.dmave import dmave
+        B = dmave(X, np.asarray(response, dtype=np.float64).ravel(), rank)
+        return _orth_init([B[:, j] for j in range(min(B.shape[1], rank))], rank, p, seed)
+    fns = {'sir': sir_directions, 'save': save_directions}
+    if kind not in fns:
+        raise ValueError(f"unknown init {kind!r} {INIT_KINDS}")
     D = fns[kind](X, np.asarray(response), n_slices=n_slices, n_dirs=max(1, min(n_dirs, rank)))
     D = D / (X.std(0) + 1e-8)[:, None]
     return _orth_init([D[:, j] for j in range(D.shape[1])], rank, p, seed)
@@ -371,24 +498,82 @@ def _oracle_field_mse(ctx, V0, Y0, r0, W_hat=None, b_hat=None):
     return out
 
 
+def _truth_dirs(ctx):
+    """(alpha (p, k), beta (p, 1)) from ctx['truth'], or None (unit tests, real data)."""
+    truth = ctx.get('truth')
+    if not truth or truth.get('alpha') is None or truth.get('beta') is None:
+        return None
+    alpha = np.asarray(truth['alpha'], dtype=np.float64)
+    alpha = alpha.reshape(len(alpha), -1)
+    beta = np.asarray(truth['beta'], dtype=np.float64).reshape(-1, 1)
+    return alpha, beta
+
+
+def _oracle_cols(ctx, role):
+    """Oracle W_v columns: [alpha, beta] for the W net, [beta, alpha] for the b net."""
+    td = _truth_dirs(ctx)
+    if td is None:
+        return None
+    a_cols = [td[0][:, j] for j in range(td[0].shape[1])]
+    return a_cols + [td[1][:, 0]] if role == 'w' else [td[1][:, 0]] + a_cols
+
+
+def _check_projection(cfg_net, role):
+    if cfg_net.get('projection', 'trainable') == 'fixed_oracle' and cfg_net['init'] != 'oracle':
+        raise ValueError(f"{role}_net: projection 'fixed_oracle' needs init 'oracle' "
+                         f"(use resolve(), which normalises it), got {cfg_net['init']!r}")
+
+
+def _truth_diagnostics(ctx, F):
+    """Subspace cos2 of alpha / beta onto span(W_v) at epoch 0 and after training
+    (``ctx['truth']`` only; {} without it)."""
+    td = _truth_dirs(ctx)
+    if td is None or F.W_init is None:
+        return {}
+    alpha, beta = td
+    W0 = np.asarray(F.W_init, dtype=np.float64)
+    W1 = F.net.W_v.numpy().astype(np.float64)
+    return dict(init_alpha_cos2=subspace_cos2(W0, alpha),
+                init_alpha_cos2_col1=subspace_cos2(W0[:, :1], alpha),
+                init_beta_cos2=subspace_cos2(W0, beta),
+                final_alpha_cos2=subspace_cos2(W1, alpha),
+                final_beta_cos2=subspace_cos2(W1, beta))
+
+
 def _fit_W(V0, Y0, ctx, cfg_w, seed, r0):
-    """W = t - r: ISM net on (V0, Y0) with reference score r0 = r(V0)."""
+    """W = t - r: ISM net on (V0, Y0) with reference score r0 = r(V0).
+
+    init 'sir' / 'save' / 'dmave' use (V0, Y0); 'oracle' uses orth[alpha, beta]
+    (ctx['truth']). info gains the truth diagnostics when ctx['truth'] is given.
+    """
     s = seed + SEED_OFFSET['w']
+    _check_projection(cfg_w, 'w')
     init = initial_W_v(cfg_w['init'], cfg_w['rank'], V0, Y0, cfg_w['n_slices'],
-                       ctx.get('k', 1), s)
-    return fit_score_field(V0, np.reshape(Y0, (-1, 1)), r0, cfg_w, s, init)
+                       ctx.get('k', 1), s, oracle_cols=_oracle_cols(ctx, 'w'))
+    F = fit_score_field(V0, np.reshape(Y0, (-1, 1)), r0, cfg_w, s, init)
+    F.info.update(_truth_diagnostics(ctx, F))
+    return F
 
 
 def _fit_b(V0, ctx, cfg_b, seed, r0):
-    """b = s - r: ISM net on V0 with a zeros observation column; SIR/SAVE init on (V_all, A_all)."""
+    """b = s - r: ISM net on V0 with a zeros observation column.
+
+    init 'sir' / 'save' / 'dmave' use (V_all, A_all) and need both treatment arms (falls
+    back to the seeded random init otherwise, e.g. a control-only sample); 'oracle' uses
+    orth[beta, alpha] (ctx['truth']). info gains the truth diagnostics when given.
+    """
     s = seed + SEED_OFFSET['b']
+    _check_projection(cfg_b, 'b')
     init = None
-    # SAVE/SIR of V_all on A_all needs both treatment arms (falls back to the seeded
-    # random init otherwise, e.g. a control-only sample)
-    if cfg_b['init'] not in (None, 'random') and np.unique(ctx['A_all']).size > 1:
+    if cfg_b['init'] == 'oracle':
+        init = initial_W_v('oracle', cfg_b['rank'], V0, None, cfg_b['n_slices'],
+                           ctx.get('k', 1), s, oracle_cols=_oracle_cols(ctx, 'b'))
+    elif cfg_b['init'] not in (None, 'random') and np.unique(ctx['A_all']).size > 1:
         init = initial_W_v(cfg_b['init'], cfg_b['rank'], ctx['V_all'], ctx['A_all'],
                            cfg_b['n_slices'], ctx.get('k', 1), s)
-    return fit_score_field(V0, np.zeros((len(V0), 1)), r0, cfg_b, s, init)
+    F = fit_score_field(V0, np.zeros((len(V0), 1)), r0, cfg_b, s, init)
+    F.info.update(_truth_diagnostics(ctx, F))
+    return F
 
 
 def _stage2(V0, Y0, s_hat, ctx, cfg_w, seed):
@@ -540,6 +725,77 @@ def fit_residualized(V0, Y0, ctx, cfg=None, seed=0):
     return dict(H=_H(d), d=d, info=info)
 
 
+def fit_residualized_projected(V0, Y0, ctx, cfg=None, seed=0):
+    """Residualized with a LOW-DIMENSIONAL regression: W_hat (shared W net), Q = orth(W_v),
+    C = W_hat Q (= psi(Q'V, Y) up to the Q / W_v rotation; r' columns) regressed on
+    Z = V Q (r' columns, not p) with K-fold cross-fitting, m_W = m_C(V Q) Q',
+    d_hat = W_hat - m_W.
+
+    This is a new low-dimensional approximation, not an equivalence with
+    ``residualized``: it assumes span(W_v) carries the information needed for
+    E[W_hat | V] (true when E[W | V] = b depends on V only through W_v'V, e.g. b spans
+    beta and beta is in span(W_v)). Settings: 'w_net' (= W_NET) and 'regression' (keys
+    of RESIDUAL, default MLP hidden [32, 32]; 'project' must be True).
+    """
+    cfg = resolve('residualized_projected', cfg)
+    rc = cfg['regression']
+    if not rc['project']:
+        raise ValueError("residualized_projected always regresses the projected "
+                         "coordinates; regression.project must be True")
+    r0 = _ref_scores(_require_ref(ctx, 'residualized_projected'), V0)
+    W = _fit_W(V0, Y0, ctx, cfg['w_net'], seed, r0)
+    Wh = W.scores.astype(np.float64)
+    Q = np.linalg.qr(W.net.W_v.numpy().astype(np.float64))[0]
+    Z = np.asarray(V0, dtype=np.float64) @ Q
+    m = cross_fit_regression(Z, Wh @ Q, rc, seed + SEED_OFFSET['resid']) @ Q.T
+    d = Wh - m
+    ss_tot = np.sum((Wh - Wh.mean(0))**2)
+    info = {**_prefixed('w', W.info),
+            **_oracle_field_mse(ctx, V0, Y0, r0, W_hat=Wh, b_hat=m),
+            'resid_r2': float(1.0 - np.sum(d**2) / (ss_tot + 1e-30))}
+    return dict(H=_H(d), d=d, info=info)
+
+
+def oracle_conditional_mean(predict, V, m_v, noise_sd, n_nodes):
+    """E[f(v, Y) | V = v] for Y | V = v ~ N(m(v), noise_sd^2) by Gauss-Hermite quadrature:
+    (1/sqrt(pi)) sum_j w_j f(v, m(v) + sqrt(2) noise_sd x_j) with (x_j, w_j) =
+    ``numpy.polynomial.hermite.hermgauss(n_nodes)`` (exact for f polynomial in y of
+    degree <= 2 n_nodes - 1). predict(V, y) -> (n, p); m_v: (n,). Returns (n, p) float64.
+    """
+    x, w = np.polynomial.hermite.hermgauss(int(n_nodes))
+    m_v = np.asarray(m_v, dtype=np.float64).ravel()
+    out = 0.0
+    for xj, wj in zip(x, w):
+        y = m_v + np.sqrt(2.0) * float(noise_sd) * xj
+        out = out + wj * np.asarray(predict(V, y), dtype=np.float64)
+    return out / np.sqrt(np.pi)
+
+
+def fit_residualized_oracle(V0, Y0, ctx, cfg=None, seed=0):
+    """Diagnostic residualization with the TRUE outcome model: m_W(v) = E[W_hat(v, Y) |
+    V = v, A = 0] with Y | V, A=0 ~ N(m(v), noise_sd^2) (``ctx['oracle']['m']``,
+    ``ctx['oracle']['noise_sd']``; DGP truth), by Gauss-Hermite quadrature with
+    ``n_nodes`` evaluations of the shared W net (``oracle_conditional_mean``);
+    d_hat = W_hat - m_W. Isolates the regression error of ``residualized``: with
+    W_hat = W this returns d exactly (E[d | V] = 0). Not a feasible estimator.
+    """
+    cfg = resolve('residualized_oracle', cfg)
+    orc = ctx.get('oracle') or {}
+    if 'm' not in orc or orc.get('noise_sd') is None:
+        raise ValueError("method 'residualized_oracle' needs ctx['oracle']['m'] and "
+                         "ctx['oracle']['noise_sd']")
+    r0 = _ref_scores(_require_ref(ctx, 'residualized_oracle'), V0)
+    W = _fit_W(V0, Y0, ctx, cfg['w_net'], seed, r0)
+    Wh = W.scores.astype(np.float64)
+    m = oracle_conditional_mean(W.predict, V0, orc['m'](V0), orc['noise_sd'], cfg['n_nodes'])
+    d = Wh - m
+    ss_tot = np.sum((Wh - Wh.mean(0))**2)
+    info = {**_prefixed('w', W.info),
+            **_oracle_field_mse(ctx, V0, Y0, r0, W_hat=Wh, b_hat=m),
+            'resid_r2': float(1.0 - np.sum(d**2) / (ss_tot + 1e-30))}
+    return dict(H=_H(d), d=d, info=info)
+
+
 def fit_sasaki_nn(V0, Y0, ctx, cfg=None, seed=0):
     """Neural LSGDR (Sasaki et al. 2015): s_hat by ISM with ref = 0 (score matching of
     p(v | A=0), full-rank s_net), then d_hat by ISM with ref_np = s_hat(V0).
@@ -676,6 +932,8 @@ ESTIMATORS = {
     'original_ism': fit_original_ism,
     'original_bce': fit_original_bce,
     'residualized': fit_residualized,
+    'residualized_projected': fit_residualized_projected,
+    'residualized_oracle': fit_residualized_oracle,
     'sasaki_nn': fit_sasaki_nn,
     'ref_sasaki_nn': fit_ref_sasaki_nn,
     'opg_nn': fit_opg_nn,

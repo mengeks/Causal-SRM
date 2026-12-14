@@ -1,11 +1,12 @@
-# Fast path: the main experiment at toy size (p = 10, n = 300, 2 replicates, <= 30 epochs).
-# Results go to outputs/ams_fast and outputs/tables/ams_fast (git-ignored), never next
-# to the paper outputs. Used two ways:
+# Fast path: any AMS experiment at toy size (p in {5, 10}, n = 300, 2 replicates, <= 30
+# epochs before epoch_scale, n_ext 3000). Results go to outputs/ams_fast and
+# outputs/tables/ams_fast (git-ignored), never next to the paper outputs. Used three ways:
 #   python scripts/run/run_ams.py --config configs/ams/fast.yaml      # main grid, toy size
 #   python scripts/run/run_ams.py --config configs/ams/paper/<x>.yaml --fast
+#   python scripts/run/run_ams.py --suite configs/ams/paper/suite.yaml --fast
 # '--fast' merges everything below except 'base' / 'experiment' over the given config
-# (method and reference lists are left alone) and appends '_fast' to its name.
-# A smoke test of the plumbing only: these numbers are not results.
+# (method and reference lists and variant grids are left alone; the p sweep is replaced)
+# and appends '_fast' to its name. A smoke test of the plumbing only: not results.
 base: paper/main.yaml
 experiment: main_fast
 output_root: outputs/ams_fast
@@ -15,15 +16,19 @@ dgp:
   n_ext: 3000
 grid:
   sample_sizes: [300]
+  dgp:
+    p: [5, 10]
   seed_start: 1
   n_reps: 2
 _fast_net: &fast {max_epochs: 30, patience: 5}
 methods:
   baptista: {w_net: *fast}
   original_ism: {w_net: *fast, b_net: *fast}
-  original_bce: {w_net: *fast, propensity: *fast}
   residualized: {w_net: *fast}
+  residualized_projected: {w_net: *fast}
+  residualized_oracle: {w_net: *fast}
   sasaki_nn: {s_net: *fast, w_net: *fast}
   ref_sasaki_nn: {b_net: *fast, w_net: *fast}
+  original_bce: {w_net: *fast, propensity: *fast}     # paused methods (in no grid)
   opg_nn: {regression: *fast}
   direct_gaussian: {regression: *fast}

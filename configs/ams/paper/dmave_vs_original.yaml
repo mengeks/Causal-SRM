@@ -1,0 +1,14 @@
+# Punchline 5, score matching vs local density regression: original_ism and baptista vs
+# dMAVE (csMAVE, CRAN MAVE translation), the strongest round-1 competitor. Read the
+# oracle_control rows in particular: there b = 0 and W = d, so both ISM methods estimate
+# H directly from one score-ratio net. Same settings as main.yaml (fits reused).
+#
+#   bash experiments/run_ams_dmave_vs_original.sh
+base: main.yaml
+experiment: dmave_vs_original
+grid:
+  methods: [oracle, dmave, baptista, original_ism]
+summary:
+  comparisons:
+    - {a: original_ism, b: dmave}
+    - {a: baptista, b: dmave}

@@ -59,7 +59,8 @@ def with_treatment(n=600, seed=0):
     c = A == 0
     e_fn = lambda V_: 1 / (1 + np.exp(-(-0.5 + 1.5 * V_ @ beta)))
     b_m = lambda V_: -(e_fn(V_) * 1.5)[:, None] * beta[None, :]   # grad log(1 - e)
-    oracle = dict(d=d_true(alpha), s=lambda V_: -V_ + b_m(V_), b_marginal=b_m)
+    oracle = dict(d=d_true(alpha), s=lambda V_: -V_ + b_m(V_), b_marginal=b_m,
+                  m=lambda V_: np.asarray(V_, np.float64) @ alpha, noise_sd=SIGMA)
     ctx = dict(ref=Ref('oracle_marginal', lambda V_: -V_), V_all=V.astype(np.float32),
                A_all=A, Y_all=Y, k=1, oracle=oracle)
     return V[c].astype(np.float32), Y[c].astype(np.float32), ctx, alpha
@@ -73,6 +74,9 @@ FAST = {
     'original_bce': {'w_net': NET_FAST, 'propensity': dict(max_epochs=5, patience=3)},
     'residualized': {'w_net': NET_FAST,
                      'regression': {'n_folds': 3, 'mlp': dict(max_iter=50, hidden=[8])}},
+    'residualized_projected': {'w_net': NET_FAST,
+                               'regression': {'n_folds': 3, 'mlp': dict(max_iter=50, hidden=[8])}},
+    'residualized_oracle': {'w_net': NET_FAST, 'n_nodes': 8},
     'sasaki_nn': {'s_net': dict(NET_FAST, hidden=[16]), 'w_net': NET_FAST},
     'ref_sasaki_nn': {'b_net': NET_FAST, 'w_net': NET_FAST},
     'opg_nn': {'regression': dict(max_epochs=10, patience=5, hidden=[16])},
@@ -136,8 +140,12 @@ def test_shared_networks_coincide():
     bap = E.fit_baptista(V0, Y0, ctx, FAST['baptista'], seed=5)
     ori = E.fit_original_ism(V0, Y0, ctx, FAST['original_ism'], seed=5)
     res = E.fit_residualized(V0, Y0, ctx, FAST['residualized'], seed=5)
+    rp = E.fit_residualized_projected(V0, Y0, ctx, FAST['residualized_projected'], seed=5)
+    ro = E.fit_residualized_oracle(V0, Y0, ctx, FAST['residualized_oracle'], seed=5)
     rs = E.fit_ref_sasaki_nn(V0, Y0, ctx, FAST['ref_sasaki_nn'], seed=5)
     assert bap['info']['w_val_ism'] == ori['info']['w_val_ism'] == res['info']['w_val_ism']
+    assert bap['info']['w_val_ism'] == rp['info']['w_val_ism'] == ro['info']['w_val_ism']
+    assert bap['info']['w_history_val'] == ori['info']['w_history_val']
     W = bap['d']
     b_hat = W - ori['d']
     np.testing.assert_allclose(ori['info']['H_matrix'],
